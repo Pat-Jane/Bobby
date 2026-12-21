@@ -203,7 +203,7 @@ namespace Stockfish::Adaptive {
 // The budget of a move is fixed before its first node is searched, so these two follow the
 // planned time instead: shallow up to 12 milliseconds, deep from 120.
 #define ADAPTIVE_BUDGET(X) \
-    X(tmOptimum, 1024, 1024, 600, 3000) \
+    X(tmOptimum, 1536, 1024, 600, 3000) \
     X(tmMaximum, 1024, 1024, 500, 4000)
 
 // Blending window, as a base-2 logarithm of searched nodes in 1/256 steps
@@ -218,9 +218,9 @@ constexpr double DeepMs    = 120;
 // when short of time, the milliseconds that are never touched, and whether to plan with the
 // measured lag of the clock. Upstream's values are 0, 0 and 0.
 #define ADAPTIVE_CLOCK(X) \
-    X(tmHorizon, 0, 0, 50) \
-    X(tmReserve, 0, 0, 400) \
-    X(tmLag, 0, 0, 1)
+    X(tmHorizon, 25, 0, 50) \
+    X(tmReserve, 90, 0, 400) \
+    X(tmLag, 1, 0, 1)
 
 // Fixed point log2: exact at powers of two, linear in between. Integer arithmetic keeps
 // the search reproducible on every platform.
