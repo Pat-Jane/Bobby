@@ -23,4 +23,5 @@ First release, based on Stockfish `358d1948` of the same day. Bench 2586089.
 ### Tests
 
 - `tests/bobby.py`, 15 regression tests for the engine, the rules of chess and the protocol.
-- `tests/stress.py`, random positions and parameters for builds with sanitizers.
+- `tests/stress.py`, random positions, limits, clocks and parameters, with a check that memory does not grow.
+- `tests/board.py`, which compares the rules of chess in the lab with the engine's.

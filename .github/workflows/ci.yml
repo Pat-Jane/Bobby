@@ -71,6 +71,12 @@ jobs:
       - name: Bobby's regression tests
         run: python3 ../tests/bobby.py ./bobby --bench $BENCH --loose
 
+      - name: The lab's rules of chess against the engine's
+        run: python3 ../tests/board.py ./bobby
+
+      - name: Stress test
+        run: python3 ../tests/stress.py ./bobby --seconds 60 --jobs 2
+
       - name: Reproducible search
         run: ../tests/reprosearch.sh
 

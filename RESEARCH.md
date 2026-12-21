@@ -100,7 +100,7 @@ Kept here so that nobody has to repeat them without knowing.
 | `clock.py record`, `replay` | Record how engines use their clock, and replay the games with another time plan |
 | `prior.py` | Average the move ordering tables over many games and measure what they save. Needs the engine patch in `research/patches` |
 | `profile.py ENGINE` | Sample where the engine spends its time (Windows) |
-| `tests/stress.py ENGINE` | Search with random parameters, to find crashes and failed assertions |
+| `tests/stress.py ENGINE` | Search random positions with random settings, to find crashes, failed assertions and memory that grows |
 | `tests/board.py ENGINE` | Compare the rules of chess as the lab applies them with the engine, in random games |
 
 Engine changes of rejected experiments that would be hard to write again are kept in [`research/patches`](research/patches). They apply to version 0.1.0 with `git apply`.

@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Stress test for the adaptive parameters. Needs an engine built with -DBOBBY_TUNE.
+"""Stress test: random positions, limits, options and clocks for as long as you like.
 
     python tests/stress.py path/to/engine [--seconds 60] [--jobs 2] [--seed 1]
 
-Every round sets all parameters to random values inside their ranges, searches random positions
-with random limits, threads and MultiPV, and plays a few moves on a clock that runs badly. Moves
-have to be legal and the engine must not stop. Use a build with sanitizers and asserts to catch
-undefined behaviour as well. debug=yes also turns link-time optimisation off, which LLVM 23 cannot
+Every round searches random positions with random limits, threads and MultiPV, and plays a few moves
+on a clock that runs badly. Moves have to be legal, the engine must not stop, and its memory must
+not grow. An engine built with -DBOBBY_TUNE also gets random values for all adaptive parameters in
+every round. Use such a build with sanitizers and asserts to catch undefined behaviour as well. debug=yes also turns link-time optimisation off, which LLVM 23 cannot
 combine with the address sanitizer on Windows:
 
     make -C src build ARCH=x86-64-avx2 debug=yes sanitize="address undefined" CXXFLAGS=-DBOBBY_TUNE
@@ -50,6 +50,21 @@ def options(engine: Engine) -> dict[str, tuple[int, int]]:
     return found
 
 
+def memory(engine: Engine) -> float:
+    """Private memory of the engine in megabytes with the smallest settings, or 0 where it cannot be read."""
+    engine.send("setoption name Threads value 1", "setoption name Hash value 1", "ucinewgame", "isready")
+    engine.until("readyok")
+    if sys.platform == "win32":
+        import ctypes
+        size = ctypes.sizeof(ctypes.c_size_t)
+        info = (ctypes.c_size_t * 11)()  # PROCESS_MEMORY_COUNTERS_EX: two 32-bit numbers, then nine sizes
+        ctypes.cast(info, ctypes.POINTER(ctypes.c_uint32))[0] = 8 + 9 * size
+        ok = ctypes.windll.kernel32.K32GetProcessMemoryInfo(ctypes.c_void_p(int(engine.p._handle)), info, 8 + 9 * size)
+        return info[9] / 2**20 if ok else 0.0
+    status = Path(f"/proc/{engine.p.pid}/status")
+    return int(re.search(r"VmRSS:\s+(\d+)", status.read_text())[1]) / 1024 if status.exists() else 0.0
+
+
 def legal_moves(engine: Engine) -> list[str]:
     engine.send("go perft 1")
     return [m[1] for m in (re.match(r"([a-h][1-8][a-h][1-8][qrbn]?): 1$", x) for x in engine.until("Nodes searched")) if m]
@@ -79,17 +94,19 @@ def clock_game(engine: Engine, rng: random.Random) -> int:
     return n + 1
 
 
-def worker(path: str, seed: int, until: float) -> tuple[int, int]:
+def worker(path: str, seed: int, until: float) -> tuple[int, int, float, float]:
     rng = random.Random(seed)
     engine = Engine(path)
     ranges = options(engine)
-    assert ranges, "this engine has no tuning options, build it with -DBOBBY_TUNE"
     rounds = searches = 0
+    first = 0.0
     while time.monotonic() < until:
         rounds += 1
+        if rounds == 10:
+            first = memory(engine)
         extreme = rng.random() < 0.5
         values = {n: rng.choice((lo, hi)) if extreme else rng.randint(lo, hi) for n, (lo, hi) in ranges.items()}
-        if values["ShallowEnd"] >= values["DeepStart"]:
+        if values and values["ShallowEnd"] >= values["DeepStart"]:
             values["ShallowEnd"], values["DeepStart"] = 16 * 256, 21 * 256
         for n, v in values.items():
             engine.send(f"setoption name {n} value {v}")
@@ -123,12 +140,14 @@ def worker(path: str, seed: int, until: float) -> tuple[int, int]:
             searches += clock_game(engine, rng)
         except AssertionError as e:
             raise AssertionError(f"seed {seed}, round {rounds}: {e}\n{values}") from None
+    last = memory(engine)
+    assert not first or last < first + 4, f"memory grew from {first:.1f} to {last:.1f} MB"
     engine.close()
-    return rounds, searches
+    return rounds, searches, first, last
 
 
 def main() -> None:
-    p = argparse.ArgumentParser(description="Search with random adaptive parameters")
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("engine")
     p.add_argument("--seconds", type=float, default=60)
     p.add_argument("--jobs", type=int, default=2)
@@ -137,7 +156,8 @@ def main() -> None:
     until = time.monotonic() + a.seconds
     with ThreadPoolExecutor(a.jobs) as pool:
         done = list(pool.map(lambda i: worker(str(Path(a.engine).resolve()), a.seed + i, until), range(a.jobs)))
-    print(f"passed: {sum(d[0] for d in done)} random parameter sets, {sum(d[1] for d in done)} searches")
+    print(f"passed: {sum(d[0] for d in done):,} rounds, {sum(d[1] for d in done):,} searches, memory "
+          + ", ".join(f"{d[2]:.1f} to {d[3]:.1f} MB" for d in done))
 
 
 if __name__ == "__main__":
