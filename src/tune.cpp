@@ -1,6 +1,7 @@
 /*
   Stockfish, a UCI chess playing engine derived from Glaurung 2.1
   Copyright (C) 2004-2026 The Stockfish developers (see AUTHORS file)
+  Modified for Bobby since 2026-12-21, see the project history
 
   Stockfish is free software: you can redistribute it and/or modify
   it under the terms of the GNU General Public License as published by
@@ -25,6 +26,7 @@
 #include <sstream>
 #include <string>
 
+#include "adaptive.h"
 #include "ucioption.h"
 
 using std::string;
@@ -124,3 +126,40 @@ namespace Stockfish {
 void Tune::read_results() { /* ...insert your values here... */ }
 
 }  // namespace Stockfish
+
+#ifdef BOBBY_TUNE
+
+namespace Stockfish::Adaptive {
+
+bool Enabled    = true;
+int  ShallowEnd = ShallowNodes;
+int  DeepStart  = DeepNodes;
+
+    #define X(name, shallow, deep, min, max) int shallow_##name = shallow;
+ADAPTIVE_PARAMS(X)
+ADAPTIVE_BUDGET(X)
+    #undef X
+    #define X(name, value, min, max) int name = value;
+ADAPTIVE_CLOCK(X)
+    #undef X
+
+namespace {
+[[maybe_unused]] const int registered = [] {
+    Tune::add("(range, ShallowEnd)", SetRange(8 * 256, 24 * 256), ShallowEnd);
+    Tune::add("(range, DeepStart)", SetRange(8 * 256, 28 * 256), DeepStart);
+    #define X(name, shallow, deep, min, max) \
+        Tune::add("(range, shallow_" #name ")", SetRange(min, max), shallow_##name);
+    ADAPTIVE_PARAMS(X)
+    ADAPTIVE_BUDGET(X)
+    #undef X
+    #define X(name, value, min, max) \
+        Tune::add("(range, shallow_" #name ")", SetRange(min, max), name);
+    ADAPTIVE_CLOCK(X)
+    #undef X
+    return 0;
+}();
+}
+
+}  // namespace Stockfish::Adaptive
+
+#endif

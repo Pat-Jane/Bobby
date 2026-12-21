@@ -1,6 +1,7 @@
 /*
   Stockfish, a UCI chess playing engine derived from Glaurung 2.1
   Copyright (C) 2004-2026 The Stockfish developers (see AUTHORS file)
+  Modified for Bobby since 2026-12-21, see the project history
 
   Stockfish is free software: you can redistribute it and/or modify
   it under the terms of the GNU General Public License as published by
@@ -29,6 +30,7 @@
 #include <utility>
 #include <vector>
 
+#include "adaptive.h"
 #include "evaluate.h"
 #include "misc.h"
 #include "nnue/network.h"
@@ -109,6 +111,12 @@ Engine::Engine(std::optional<std::filesystem::path> path) :
     options.add("Move Overhead", Option(10, 0, 5000));
 
     options.add("nodestime", Option(0, 0, 10000));
+
+    // With this option off the search is exactly the upstream Stockfish search
+    options.add("Adaptive Search", Option(true, [](const Option& o) {
+                    Adaptive::Enabled = bool(int(o));
+                    return std::nullopt;
+                }));
 
     options.add("UCI_Chess960", Option(false));
 
