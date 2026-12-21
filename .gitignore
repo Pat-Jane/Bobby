@@ -3,13 +3,18 @@
 **/*.s
 src/**/.*.o.cmd
 src/**/.*.o.cmd.tmp
-src/.stockfish*.cmd
-src/.stockfish*.cmd.tmp
+src/.bobby*.cmd
+src/.bobby*.cmd.tmp
 src/.depend
 src/temp_builds
 src/universal/network_dump.inc
 
 # Built binary
+src/bobby
+src/bobby.exe
+src/bobby.js
+src/bobby.wasm
+src/bobby.coff
 src/stockfish*
 src/-lstdc++.res
 
@@ -21,3 +26,7 @@ tsan.supp
 __pycache__/
 tests/syzygy
 tests/bench_tmp.epd
+
+# Tools, engines, opening books, games and logs of the research lab
+work/
+research/**/*.tmp

@@ -61,12 +61,25 @@ endif
 
 ### Executable name
 ifeq ($(target_windows),yes)
-	EXE = stockfish.exe
+	EXE = bobby.exe
 else ifneq (,$(findstring wasm,$(ARCH)))
 	TARGET_KERNEL := Emscripten
-	EXE = stockfish.js
+	EXE = bobby.js
 else
-	EXE = stockfish
+	EXE = bobby
+endif
+
+### Icon and version details for Windows, left out where no resource compiler is found
+ifeq ($(target_windows),yes)
+  WINDRES ?= $(firstword $(foreach tool,windres llvm-windres x86_64-w64-mingw32-windres,$(shell command -v $(tool) 2>/dev/null)))
+  ifneq ($(WINDRES),)
+    RESOURCE     := bobby.coff
+    BOBBY_TEXT   := $(shell sed -n 's/^constexpr std::string_view version = "\(.*\)";/\1/p' misc.cpp)
+    BOBBY_NUMBER := $(shell echo "$(BOBBY_TEXT)" | sed -n 's/^\([0-9]*\)\.\([0-9]*\)\.\([0-9]*\).*/\1,\2,\3,0/p')
+    ifeq ($(BOBBY_NUMBER),)
+      BOBBY_NUMBER := 0,0,0,0
+    endif
+  endif
 endif
 
 ### Installation dir definitions
@@ -980,7 +993,7 @@ endif
 
 help:
 	@echo "" && \
-	echo "To compile stockfish, type: " && \
+	echo "To compile Bobby, type: " && \
 	echo "" && \
 	echo "make -j target [ARCH=arch] [COMP=compiler] [COMPCXX=cxx]" && \
 	echo "" && \
@@ -1180,9 +1193,9 @@ clean: objclean profileclean universalclean
 
 # clean binaries and objects
 objclean:
-	@rm -f stockfish stockfish.exe \
-	  $(foreach ext,cmd cmd.tmp,$(addsuffix .$(ext),.stockfish .stockfish.exe .stockfish.js)) \
-	  $(foreach ext,cmd cmd.tmp,$(addprefix $(TEMP_DIR)/.,$(addsuffix .$(ext),$(OBJS) stockfish stockfish.exe stockfish.js))) \
+	@rm -f bobby bobby.exe bobby.coff \
+	  $(foreach ext,cmd cmd.tmp,$(addsuffix .$(ext),.bobby .bobby.exe .bobby.js)) \
+	  $(foreach ext,cmd cmd.tmp,$(addprefix $(TEMP_DIR)/.,$(addsuffix .$(ext),$(OBJS) bobby bobby.exe bobby.js))) \
 	  $(foreach dir,. syzygy nnue nnue/features,$(addprefix $(dir)/,*.o .*.o.cmd .*.o.cmd.tmp))
 
 # clean auxiliary profiling files
@@ -1369,9 +1382,14 @@ endif
 link_scratch = $(addprefix $(1),.ltrans* .lto* .wpa* .res) $(dir $(1))-lstdc++.res
 
 ifeq ($(UNIVERSAL_BUILD),false)
-  link_cmd = $(CXX) -o $@ $(OBJS) $(LDFLAGS)$(if $(UNIVERSAL_SLICE_LDFLAGS), $(UNIVERSAL_SLICE_LDFLAGS))
+  link_cmd = $(CXX) -o $@ $(OBJS) $(RESOURCE) $(LDFLAGS)$(if $(UNIVERSAL_SLICE_LDFLAGS), $(UNIVERSAL_SLICE_LDFLAGS))
 
-$(EXE): $(OBJS) $$(call check_force,$$(call cmd_record,$$(link_cmd)))
+ifneq ($(RESOURCE),)
+$(RESOURCE): bobby.rc bobby.ico misc.cpp
+	$(WINDRES) -O coff -DBOBBY_NUMBER=$(BOBBY_NUMBER) -DBOBBY_TEXT='\"$(BOBBY_TEXT)\"' $< -o $@
+endif
+
+$(EXE): $(OBJS) $(RESOURCE) $$(call check_force,$$(call cmd_record,$$(link_cmd)))
   ifeq (,$(make_inspection))
 	+@$(call build_and_record,$(link_cmd))
   else

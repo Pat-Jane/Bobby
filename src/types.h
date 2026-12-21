@@ -1,6 +1,7 @@
 /*
   Stockfish, a UCI chess playing engine derived from Glaurung 2.1
   Copyright (C) 2004-2026 The Stockfish developers (see AUTHORS file)
+  Modified for Bobby since 2026-12-21, see the project history
 
   Stockfish is free software: you can redistribute it and/or modify
   it under the terms of the GNU General Public License as published by
@@ -61,12 +62,12 @@
     // Enforce minimum GCC version
     #if defined(__GNUC__) && !defined(__clang__) \
       && (__GNUC__ < 9 || (__GNUC__ == 9 && __GNUC_MINOR__ < 3))
-        #error "Stockfish requires GCC 9.3 or later for correct compilation"
+        #error "Bobby requires GCC 9.3 or later for correct compilation"
     #endif
 
     // Enforce minimum Clang version
     #if defined(__clang__) && (__clang_major__ < 11)
-        #error "Stockfish requires Clang 11.0 or later for correct compilation"
+        #error "Bobby requires Clang 11.0 or later for correct compilation"
     #endif
 
     #define ASSERT_ALIGNED(ptr, alignment) assert(reinterpret_cast<uintptr_t>(ptr) % alignment == 0)

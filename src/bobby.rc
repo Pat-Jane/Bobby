@@ -1,0 +1,30 @@
+// Icon and version details shown by Windows. BOBBY_NUMBER and BOBBY_TEXT come from the Makefile.
+#include <winver.h>
+
+1 ICON "bobby.ico"
+
+1 VERSIONINFO
+FILEVERSION     BOBBY_NUMBER
+PRODUCTVERSION  BOBBY_NUMBER
+FILEOS          VOS_NT_WINDOWS32
+FILETYPE        VFT_APP
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+        BLOCK "040904B0"
+        BEGIN
+            VALUE "ProductName",      "Bobby"
+            VALUE "FileDescription",  "Bobby chess engine"
+            VALUE "FileVersion",      BOBBY_TEXT
+            VALUE "ProductVersion",   BOBBY_TEXT
+            VALUE "OriginalFilename", "bobby.exe"
+            VALUE "InternalName",     "bobby"
+            VALUE "CompanyName",      "The Bobby and Stockfish developers"
+            VALUE "LegalCopyright",   "GNU GPL version 3. Derived from Stockfish, (C) 2004-2026 The Stockfish developers"
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x409, 1200
+    END
+END
