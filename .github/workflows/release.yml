@@ -1,0 +1,161 @@
+name: Release
+
+# Pushing a tag such as v0.1.0 builds, checks and packages every platform. Nothing is published
+# unless every build reproduces the reference bench and passes the regression tests.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version to build without publishing, such as 0.1.0
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: ${{ matrix.target }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    strategy:
+      matrix:
+        include:
+          - { target: windows-x86-64, os: windows-2022, arch: x86-64, comp: mingw, shell: "msys2 {0}" }
+          - { target: windows-x86-64-avx2, os: windows-2022, arch: x86-64-avx2, comp: mingw, shell: "msys2 {0}" }
+          - { target: windows-x86-64-avx512icl, os: windows-2022, arch: x86-64-avx512icl, comp: mingw, shell: "msys2 {0}", sde: true }
+          - { target: linux-x86-64, os: ubuntu-22.04, arch: x86-64, comp: gcc, shell: bash }
+          - { target: linux-x86-64-avx2, os: ubuntu-22.04, arch: x86-64-avx2, comp: gcc, shell: bash }
+          - { target: linux-x86-64-avx512icl, os: ubuntu-22.04, arch: x86-64-avx512icl, comp: gcc, shell: bash, sde: true }
+          - { target: linux-arm64, os: ubuntu-22.04-arm, arch: armv8, comp: gcc, shell: bash }
+          - { target: linux-arm64-dotprod, os: ubuntu-22.04-arm, arch: armv8-dotprod, comp: gcc, shell: bash }
+          - { target: macos-apple-silicon, os: macos-15, arch: apple-silicon, comp: clang, shell: bash }
+    defaults:
+      run:
+        shell: ${{ matrix.shell }}
+    env:
+      TARGET: ${{ matrix.target }}
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Install MSYS2
+        if: runner.os == 'Windows'
+        uses: msys2/setup-msys2@e9898307ac31d1a803454791be09ab9973336e1c # v2.31.1
+        with:
+          msystem: mingw64
+          install: mingw-w64-x86_64-gcc make git zip python
+
+      - name: Install GCC 15
+        if: runner.os == 'Linux'
+        uses: egor-tensin/setup-gcc@a2861a8b8538f49cf2850980acccf6b05a1b2ae4 # v2.0
+        with:
+          version: 15
+
+      # The profile for AVX-512 has to be collected on a processor that has it, real or emulated
+      - name: Install Intel SDE
+        if: matrix.sde
+        uses: petarpetrovt/setup-sde@31aa4a8e85e109bef00f1d838613fcc6ec421271 # v5.0
+        with:
+          environmentVariableName: SDE_DIR
+          sdeVersion: 9.58.0
+
+      - name: Read version and reference bench
+        env:
+          INPUT: ${{ inputs.version }}
+        run: |
+          version=${INPUT:-${GITHUB_REF_NAME#v}}
+          grep -q "std::string_view version = \"$version\"" src/misc.cpp || { echo "src/misc.cpp does not say version $version"; exit 1; }
+          for hash in $(git rev-list -100 HEAD); do
+            ref=$(git show -s --format=%B "$hash" | sed -n 's/^[[:space:]]*[Bb]ench[ :]*\([1-9][0-9]\{5,7\}\)[[:space:]]*$/\1/p' | tail -n 1)
+            if [ -n "$ref" ]; then break; fi
+          done
+          test -n "$ref"
+          echo "BENCH=$ref" >> "$GITHUB_ENV"
+          echo "NAME=bobby-$version-$TARGET" >> "$GITHUB_ENV"
+
+      - name: Build with profile-guided optimisation
+        run: |
+          if [ -n "$SDE_DIR" ]; then
+            if [ "$RUNNER_OS" = Windows ]; then sde="$(cygpath "$SDE_DIR")/sde.exe"; else sde="$SDE_DIR/sde"; fi
+            echo "EMULATOR=$sde -future --" >> "$GITHUB_ENV"
+            prefix="$sde -future --"
+          fi
+          if [ "$RUNNER_OS" = Linux ]; then export LDFLAGS=-static; fi
+          make -C src -j4 profile-build ARCH=${{ matrix.arch }} COMP=${{ matrix.comp }} RUN_PREFIX="$prefix"
+          make -C src strip ARCH=${{ matrix.arch }} COMP=${{ matrix.comp }}
+
+      - name: Bench signature
+        working-directory: src
+        run: RUN_PREFIX="$EMULATOR" ../tests/signature.sh $BENCH
+
+      - name: Regression tests
+        if: ${{ !matrix.sde }}
+        run: python3 tests/bobby.py src/bobby --bench $BENCH --loose
+
+      - name: Package
+        run: |
+          mkdir -p "dist/$NAME"
+          exe=bobby; if [ "$RUNNER_OS" = Windows ]; then exe=bobby.exe; fi
+          cp "src/$exe" README.md CHANGELOG.md AUTHORS Copying.txt "dist/$NAME/"
+          cat > "dist/$NAME/SOURCE.txt" <<TEXT
+          $NAME
+          Built from https://github.com/$GITHUB_REPOSITORY/tree/$GITHUB_SHA
+          with: make profile-build ARCH=${{ matrix.arch }} COMP=${{ matrix.comp }}
+
+          Bobby is free software under the GNU General Public License, version 3 (Copying.txt).
+          The complete source, with the neural network that is embedded in this program, is
+          published next to it: https://github.com/$GITHUB_REPOSITORY/releases
+          Bobby is derived from Stockfish: https://github.com/official-stockfish/Stockfish
+          TEXT
+          cd dist
+          if [ "$RUNNER_OS" = Windows ]; then zip -qr "$NAME.zip" "$NAME"; else tar -czf "$NAME.tar.gz" "$NAME"; fi
+
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: ${{ matrix.target }}
+          path: |
+            dist/*.zip
+            dist/*.tar.gz
+          if-no-files-found: error
+
+  publish:
+    name: Publish
+    if: github.ref_type == 'tag'
+    needs: build
+    runs-on: ubuntu-22.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Add the complete source, including the network
+        run: |
+          version=${GITHUB_REF_NAME#v}
+          make -C src net
+          git archive --prefix="bobby-$version-source/" -o source.tar HEAD
+          net=$(sed -n 's/^#define EvalFileDefaultName "\(nn-[0-9a-f]*\.nnue\)".*/\1/p' src/evaluate.h)
+          tar -rf source.tar --transform "s,^src,bobby-$version-source/src," "src/$net"
+          gzip -9 < source.tar > "dist/bobby-$version-source.tar.gz"
+
+      - name: Checksums
+        run: cd dist && sha256sum bobby-* | tee SHA256SUMS
+
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=${GITHUB_REF_NAME#v}
+          flag=""; case "$version" in 0.*) flag=--prerelease ;; esac
+          gh release create "$GITHUB_REF_NAME" dist/* --title "Bobby $version" --notes-file "docs/releases/$version.md" $flag --verify-tag

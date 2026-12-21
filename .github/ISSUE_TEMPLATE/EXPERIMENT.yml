@@ -1,0 +1,17 @@
+name: Experiment
+description: An idea to test, or a result to share
+body:
+  - type: textarea
+    attributes:
+      label: Hypothesis
+      description: What should change, in which kind of position or search, and why?
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Evidence so far
+      description: Upstream history, papers, positions, or an experiment file from research/lab.py.
+  - type: input
+    attributes:
+      label: How to test it
+      placeholder: "SPRT at 20,000 nodes against bobby, bounds 0 and 5"

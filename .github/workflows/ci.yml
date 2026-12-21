@@ -1,0 +1,120 @@
+name: Build and test
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ["**.md", "site/**", "research/experiments/**"]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: Linux x86-64, os: ubuntu-22.04, arch: x86-64-avx2, comp: gcc, shell: bash }
+          - { name: Linux arm64, os: ubuntu-22.04-arm, arch: armv8, comp: gcc, shell: bash }
+          - { name: Windows x86-64, os: windows-2022, arch: x86-64-avx2, comp: mingw, shell: "msys2 {0}" }
+          - { name: macOS Apple silicon, os: macos-15, arch: apple-silicon, comp: clang, shell: bash }
+    defaults:
+      run:
+        shell: ${{ matrix.shell }}
+        working-directory: src
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Install MSYS2
+        if: runner.os == 'Windows'
+        uses: msys2/setup-msys2@e9898307ac31d1a803454791be09ab9973336e1c # v2.31.1
+        with:
+          msystem: mingw64
+          install: mingw-w64-x86_64-gcc make git expect python
+
+      - name: Install expect
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y expect
+
+      - name: Fetch and verify the network
+        run: make net
+
+      - name: Read the reference bench from the commit messages
+        run: |
+          for hash in $(git rev-list -100 HEAD); do
+            ref=$(git show -s --format=%B "$hash" | sed -n 's/^[[:space:]]*[Bb]ench[ :]*\([1-9][0-9]\{5,7\}\)[[:space:]]*$/\1/p' | tail -n 1)
+            if [ -n "$ref" ]; then break; fi
+          done
+          test -n "$ref"
+          echo "BENCH=$ref" >> "$GITHUB_ENV"
+          echo "Reference bench $ref from $hash"
+
+      - name: Build
+        run: make -j4 build ARCH=${{ matrix.arch }} COMP=${{ matrix.comp }}
+
+      - name: Bench signature
+        run: ../tests/signature.sh $BENCH
+
+      - name: Bobby's regression tests
+        run: python3 ../tests/bobby.py ./bobby --bench $BENCH --loose
+
+      - name: Reproducible search
+        run: ../tests/reprosearch.sh
+
+      - name: Perft
+        if: matrix.arch == 'x86-64-avx2' && runner.os == 'Linux'
+        run: ../tests/perft.sh
+
+  sanitizers:
+    name: Sanitizer, ${{ matrix.sanitizer }}
+    runs-on: ubuntu-22.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        sanitizer: [thread, undefined]
+    defaults:
+      run:
+        working-directory: src
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+
+      - name: Install tools
+        run: |
+          sudo apt-get update && sudo apt-get install -y expect
+          sudo sysctl -w vm.mmap_rnd_bits=28
+
+      - name: Build with warnings as errors
+        run: |
+          export CXXFLAGS="-O2 -fno-inline -Werror"
+          make -j4 build ARCH=x86-64-avx2 COMP=gcc sanitize=${{ matrix.sanitizer }} debug=yes optimize=no
+
+      - name: Instrumented tests
+        run: python3 ../tests/instrumented.py --sanitizer-${{ matrix.sanitizer }} ./bobby
+
+  tools:
+    name: Research tools
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - run: python3 -m py_compile research/*.py tests/*.py tools/*/*.py
+      - run: python3 research/lab.py report
+      - name: Tables match the records
+        run: git diff --exit-code
