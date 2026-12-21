@@ -1,0 +1,65 @@
+# Benchmarks
+
+Bobby is measured against the Stockfish development version it is built on, and against the latest Stockfish release. Every number on this page is generated from the match records in [`research/experiments`](research/experiments) by `python research/lab.py report`. The games themselves are attached to the [release](https://github.com/__OWNER__/Bobby/releases).
+
+## Results
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="site/assets/charts/elo-dark.svg">
+  <img src="site/assets/charts/elo-light.svg" alt="Elo difference of Bobby by time control, with 95% intervals" width="860">
+</picture>
+
+<!-- results:start -->
+| Time control | Threads | Against | Games | Won | Drawn | Lost | Elo, 95% interval | Likelihood of superiority |
+| :-- | --: | :-- | --: | --: | --: | --: | --: | --: |
+| 1+0.01 in nodes | 1 | Stockfish dev | 3,000 | 854 | 1,474 | 672 | **+21.1** ± 6.6 | >99.9% |
+<!-- results:end -->
+
+"In nodes" means that the clock counted nodes instead of milliseconds, as explained [below](#conditions). *Likelihood of superiority* is the probability that the engine which scored more is really the stronger one, given only that match. An interval that contains zero means the match did not settle the question.
+
+## Speed
+
+<!-- speed:start -->
+
+<!-- speed:end -->
+
+Measured on one thread, in processor time and not in real time, so that other programs have little influence. Every engine searches 100,000 nodes from each position of the built-in bench, and the runs alternate between the engines. More nodes per second do not by themselves mean more strength, but fewer would have to be paid for.
+
+## Conditions
+
+| | |
+| :-- | :-- |
+| Processor | AMD Ryzen 7 7800X3D, 8 cores, one engine thread per core |
+| System | Windows 10 |
+| Compiler | the same Clang version and flags for every engine, with profile-guided and link-time optimisation |
+| Architecture | `x86-64-avx512icl` for every engine |
+| Hash | 16 MB per engine unless stated |
+| Tablebases, pondering, own books | none, for every engine |
+| Match runner | [`research/lab.py`](research/lab.py) for a clock in nodes, [Fastchess](https://github.com/Disservin/fastchess) 1.8.3 for a real one |
+| End of a game | The rules of chess, and Fishtest's adjudication: a side resigns after three of its moves at −6.00 or worse; a draw is called after move 34 once both sides have stayed within ±0.20 for eight moves |
+
+**The clock in nodes.** The test machine is somebody's desktop and is used during the matches. A real clock would hand the time that other programs take to one engine or the other at random. Most matches therefore use a feature of Stockfish, the option `nodestime`: both engines get 1,000 nodes for every millisecond of the time control and manage them like time. A game then depends on nothing but the two engines. What such a clock leaves out is the difference in speed, which is measured [above](#speed), and the delays of a real one. A match with a real clock checks both.
+
+**Openings.** Matches start from positions of the [Stockfish project's opening books](https://github.com/official-stockfish/books). The large UHO Lichess book is shuffled once with a fixed seed and split into two parts that share no line: 600,000 positions for screening and tuning, and 300,000 that are used only for the verification matches above. Every position is played twice with colours reversed. Such openings favour White on purpose, which lowers the number of draws; playing both colours cancels the advantage.
+
+**Statistics.** The two games from one opening are not independent, so the pair is the unit of every calculation. Elo differences come from the mean pair score and the intervals from the spread of the five possible pair results, the same pentanomial model Fishtest uses. Matches have a fixed length that is set before they start. Sequential tests (SPRT) are used during development, with error rates of 5%, and are never reported as an estimate of strength.
+
+**Load.** Matches with a real clock run at reduced priority, and the runner measures before every batch how many cores other programs are using and leaves those and one more alone.
+
+## What the numbers do not say
+
+- They describe one processor, one operating system and short to medium time controls. A result at one second per game says nothing about a game of two hours.
+- In long searches Bobby uses its upstream version's values by design, so its advantage has to vanish as the time control grows.
+- Differences between engines that share nearly all of their code are not comparable with those in rating lists made of many unrelated engines.
+
+## Repeating a match
+
+```sh
+python research/lab.py build sf-dev --ref 358d1948
+python research/lab.py build bobby
+python research/lab.py match MY-1 bobby sf-dev --tc 1+0.01 --node-clock --games 3000 --book holdout
+```
+
+Without `--node-clock` the match uses a real clock and Fastchess.
+
+The tools need the toolchain, Fastchess and the books below `work/`. [RESEARCH.md](RESEARCH.md#setting-up) says where they come from.

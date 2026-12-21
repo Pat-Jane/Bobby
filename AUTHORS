@@ -1,3 +1,9 @@
+# Bobby is derived from Stockfish. Nearly all of its code was written by the people listed below.
+
+# Bobby's own changes: the contributors in this repository's commit history, with Claude (Anthropic)
+# as coding assistant. See docs/TIME_MANAGEMENT.md and docs/ADAPTIVE_SEARCH.md for what they are.
+
+
 # Founders of the Stockfish project and Fishtest infrastructure
 Tord Romstad (romstad)
 Marco Costalba (mcostalba)

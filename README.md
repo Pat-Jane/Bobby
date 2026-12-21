@@ -1,161 +1,107 @@
-<div align="center">
+<p align="center">
+  <a href="https://__OWNER_LC__.github.io/Bobby/"><img src="docs/assets/banner.gif" alt="Bobby. A deeper move. An open-source chess engine built on Stockfish." width="100%"></a>
+</p>
 
-  [![Stockfish][stockfish128-logo]][website-link]
+<p align="center">
+  <a href="https://__OWNER_LC__.github.io/Bobby/">Website</a> &nbsp;·&nbsp;
+  <a href="https://github.com/__OWNER__/Bobby/releases">Download</a> &nbsp;·&nbsp;
+  <a href="BENCHMARKS.md">Benchmarks</a> &nbsp;·&nbsp;
+  <a href="RESEARCH.md">Research</a> &nbsp;·&nbsp;
+  <a href="docs/BUILDING.md">Building</a>
+</p>
 
-  <h3>Stockfish</h3>
+<p align="center">
+  <a href="https://github.com/__OWNER__/Bobby/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/__OWNER__/Bobby/ci.yml?branch=main&style=flat-square&label=build&labelColor=080807&color=5b5a56" alt="Build status"></a>
+  <a href="https://github.com/__OWNER__/Bobby/releases"><img src="https://img.shields.io/github/v/release/__OWNER__/Bobby?include_prereleases&style=flat-square&label=release&labelColor=080807&color=5b5a56" alt="Latest release"></a>
+  <a href="Copying.txt"><img src="https://img.shields.io/badge/license-GPLv3-5b5a56?style=flat-square&labelColor=080807" alt="Licence: GPLv3"></a>
+</p>
 
-  A free and strong UCI chess engine.
-  <br>
-  <strong>[Explore Stockfish docs »][wiki-link]</strong>
-  <br>
-  <br>
-  [Report bug][issue-link]
-  ·
-  [Open a discussion][discussions-link]
-  ·
-  [Discord][discord-link]
-  ·
-  [Blog][website-blog-link]
+Bobby is a UCI chess engine derived from [Stockfish](https://github.com/official-stockfish/Stockfish). It keeps Stockfish's search, neural network and speed, and looks for the settings that are right in long games and wrong in short ones. So far that is mostly the clock. In a game of one second per side, Stockfish leaves a quarter of its time unused. Bobby spends it.
 
-  [![Build][build-badge]][build-link]
-  [![License][license-badge]][license-link]
-  <br>
-  [![Release][release-badge]][release-link]
-  [![Commits][commits-badge]][commits-link]
-  <br>
-  [![Website][website-badge]][website-link]
-  [![Fishtest][fishtest-badge]][fishtest-link]
-  [![Discord][discord-badge]][discord-link]
+<!-- summary:start -->
+Against the Stockfish version it is based on, Bobby scored +21.1 ± 6.6 Elo at 1+0.01, in 3,000 games.
+<!-- summary:end -->
 
-</div>
+This is an experimental release. The gain comes from very short games, and it shrinks as games get longer. In long analyses Bobby is as strong as the Stockfish version it is based on, not stronger.
 
-## Overview
+## Install
 
-[Stockfish][website-link] is a **free and strong UCI chess engine** derived from
-Glaurung 2.1 that analyzes chess positions and computes the optimal moves.
+Windows, in PowerShell:
 
-Stockfish **does not include a graphical user interface** (GUI) that is required
-to display a chessboard and to make it easy to input moves. These GUIs are
-developed independently from Stockfish and are available online. **Read the
-documentation for your GUI** of choice for information about how to use
-Stockfish with it.
+```powershell
+irm https://__OWNER_LC__.github.io/Bobby/install.ps1 | iex
+```
 
-See also the Stockfish [documentation][wiki-usage-link] for further usage help.
+Linux and macOS:
 
-## Files
+```sh
+curl -fsSL https://__OWNER_LC__.github.io/Bobby/install.sh | sh
+```
 
-This distribution of Stockfish consists of the following files:
+The script picks the build for your processor, verifies its checksum and prints the path to add to your chess interface. Archives for nine kinds of processor are on the [releases page](https://github.com/__OWNER__/Bobby/releases), and [docs/INSTALLING.md](docs/INSTALLING.md) says which one is yours. Bobby has no board of its own. Use it in any interface that speaks UCI.
 
-  * [README.md][readme-link], the file you are currently reading.
+## What is different
 
-  * [Copying.txt][license-link], a text file containing the GNU General Public
-    License version 3.
+- **A time plan for short games.** Stockfish sets 10 ms aside for delays on each of the next 50 moves. Bobby measures what a move really loses, plans with that, and keeps a small reserve instead. With an increment it also spends more on the early moves. The effect is large at one second per side and fades out above five. [Time management](docs/TIME_MANAGEMENT.md)
+- **Budget-adaptive search.** 148 constants of the search can take a second value while a search is small. Before every iteration Bobby blends the two by the logarithm of the nodes searched so far, and from two million nodes on it uses only Stockfish's values. About a hundred changes were tested, and one constant has earned its second value. [Adaptive search](docs/ADAPTIVE_SEARCH.md)
+- **An off switch.** `setoption name Adaptive Search value false` gives back Stockfish's search and time plan, node for node. A test checks that on every build.
+- **A research lab.** The tools that found the values are in the repository, with the record of every experiment, including those that failed. One command continues the work.
 
-  * [AUTHORS][authors-link], a text file with the list of authors for the project.
+Everything else is Stockfish's: principal variation search with its pruning and reductions, the NNUE network `nn-f12a5c2e781c`, lock-free parallel search, Syzygy tablebases, Chess960.
 
-  * [src][src-link], a subdirectory containing the full source code, including a
-    Makefile that can be used to compile Stockfish on Unix-like systems.
+## Results
 
-  * a file with the .nnue extension, storing the neural network for the NNUE
-    evaluation. Binary distributions will have this file embedded.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="site/assets/charts/elo-dark.svg">
+  <img src="site/assets/charts/elo-light.svg" alt="Elo difference of Bobby by time control, with 95% intervals" width="860">
+</picture>
+
+<!-- results:start -->
+| Time control | Threads | Against | Games | Won | Drawn | Lost | Elo, 95% interval | Likelihood of superiority |
+| :-- | --: | :-- | --: | --: | --: | --: | --: | --: |
+| 1+0.01 in nodes | 1 | Stockfish dev | 3,000 | 854 | 1,474 | 672 | **+21.1** ± 6.6 | >99.9% |
+<!-- results:end -->
+
+Same processor, threads, hash, compiler and flags for both sides, balanced openings played with both colours, no tablebases. [BENCHMARKS.md](BENCHMARKS.md) has the conditions, the speed comparison and what these numbers do not say.
+
+## Architecture
+
+```
+ position ──► iterative deepening ──► best move
+                 │        ▲
+   blend the     │        │  hash table, move and
+   constants     ▼        │  correction histories
+             alpha-beta search ──► quiescence search
+                                        │
+                                        ▼
+                         NNUE: pieces, threats, pawn pairs
+                          1,024 → 32 → 32 → 1, per side to move
+```
+
+| Path | Content |
+| :-- | :-- |
+| [`src/adaptive.h`](src/adaptive.h) | Bobby's parameter table and the blending |
+| [`src/timeman.cpp`](src/timeman.cpp) | Time management, with Bobby's plan for short games |
+| [`src/search.cpp`](src/search.cpp) | Search, with the places where the parameters act |
+| [`src/nnue`](src/nnue) | Evaluation network, as in Stockfish |
+| [`research`](research) | Lab, tuner, experiment records, current state |
+| [`tests`](tests) | Upstream's tests and Bobby's own, `tests/bobby.py` |
+| [`site`](site), [`tools`](tools) | Website, artwork and the scripts that draw them |
+
+## Continue the research
+
+```sh
+python research/lab.py resume
+```
+
+This picks up the experiment queue where it stopped, at reduced priority, and leaves the cores you are using alone. [RESEARCH.md](RESEARCH.md) explains the method and the tools, and [ROADMAP.md](ROADMAP.md) says what comes next.
 
 ## Contributing
 
-__See [Contributing Guide](CONTRIBUTING.md).__
+Ideas, results and patches are welcome, results that disagree with the ones above most of all. [CONTRIBUTING.md](CONTRIBUTING.md) says how a change is tested.
 
-### Donating hardware
+## Credits and licence
 
-Improving Stockfish requires a massive amount of testing. You can donate your
-hardware resources by installing the [Fishtest Worker][worker-link] and viewing
-the current tests on [Fishtest][fishtest-link].
+Bobby exists because of the [Stockfish developers](AUTHORS) and the volunteers who donate computing time to [Fishtest](https://tests.stockfishchess.org). Nearly all of its code and its neural network are theirs. The network was trained by them on data from the [Leela Chess Zero](https://lczero.org) project, released under the [ODbL](https://opendatacommons.org/licenses/odbl/). Bobby is an independent project, not affiliated with or endorsed by Stockfish.
 
-### Improving the code
-
-In the [chessprogramming wiki][programming-link], many techniques used in
-Stockfish are explained with a lot of background information.
-The [section on Stockfish][programmingsf-link] describes many features
-and techniques used by Stockfish. However, it is generic rather than
-focused on Stockfish's precise implementation.
-
-The engine testing is done on [Fishtest][fishtest-link].
-If you want to help improve Stockfish, please read this [guideline][guideline-link]
-first, where the basics of Stockfish development are explained.
-
-Discussions about Stockfish take place these days mainly in the Stockfish
-[Discord server][discord-link]. This is also the best place to ask questions
-about the codebase and how to improve it.
-
-## Compiling Stockfish
-
-Stockfish has support for 32 or 64-bit CPUs, certain hardware instructions,
-big-endian machines such as Power PC, and other platforms.
-
-On Unix-like systems, it should be easy to compile Stockfish directly from the
-source code with the included Makefile in the folder `src`. In general, it is
-recommended to run `make help` to see a list of make targets with corresponding
-descriptions. An example suitable for most Intel and AMD chips:
-
-```
-cd src
-make -j profile-build
-```
-
-Detailed compilation instructions for all platforms can be found in our
-[documentation][wiki-compile-link]. Our wiki also has information about
-the [UCI commands][wiki-uci-link] supported by Stockfish.
-
-## Terms of use
-
-Stockfish is free and distributed under the
-[**GNU General Public License version 3**][license-link] (GPL v3). Essentially,
-this means you are free to do almost exactly what you want with the program,
-including distributing it among your friends, making it available for download
-from your website, selling it (either by itself or as part of some bigger
-software package), or using it as the starting point for a software project of
-your own.
-
-The only real limitation is that whenever you distribute Stockfish in some way,
-you MUST always include the license and the full source code (or a pointer to
-where the source code can be found) to generate the exact binary you are
-distributing. If you make any changes to the source code, these changes must
-also be made available under GPL v3.
-
-## Acknowledgements
-
-Stockfish uses neural networks trained on [data provided by the Leela Chess Zero
-project][lc0-data-link], which is made available under the [Open Database License][odbl-link] (ODbL).
-
-
-[authors-link]:       https://github.com/official-stockfish/Stockfish/blob/master/AUTHORS
-[build-link]:         https://github.com/official-stockfish/Stockfish/actions/workflows/stockfish.yml
-[commits-link]:       https://github.com/official-stockfish/Stockfish/commits/master
-[discord-link]:       https://discord.gg/GWDRS3kU6R
-[issue-link]:         https://github.com/official-stockfish/Stockfish/issues/new?assignees=&labels=&template=BUG-REPORT.yml
-[discussions-link]:   https://github.com/official-stockfish/Stockfish/discussions/new
-[fishtest-link]:      https://tests.stockfishchess.org/tests
-[guideline-link]:     https://github.com/official-stockfish/fishtest/wiki/Creating-my-first-test
-[license-link]:       https://github.com/official-stockfish/Stockfish/blob/master/Copying.txt
-[programming-link]:   https://www.chessprogramming.org/Main_Page
-[programmingsf-link]: https://www.chessprogramming.org/Stockfish
-[readme-link]:        https://github.com/official-stockfish/Stockfish/blob/master/README.md
-[release-link]:       https://github.com/official-stockfish/Stockfish/releases/latest
-[src-link]:           https://github.com/official-stockfish/Stockfish/tree/master/src
-[stockfish128-logo]:  https://stockfishchess.org/images/logo/icon_128x128.png
-[uci-link]:           https://backscattering.de/chess/uci/
-[website-link]:       https://stockfishchess.org
-[website-blog-link]:  https://stockfishchess.org/blog/
-[wiki-link]:          https://github.com/official-stockfish/Stockfish/wiki
-[wiki-compile-link]:  https://github.com/official-stockfish/Stockfish/wiki/Compiling-from-source
-[wiki-uci-link]:      https://github.com/official-stockfish/Stockfish/wiki/UCI-&-Commands
-[wiki-usage-link]:    https://github.com/official-stockfish/Stockfish/wiki/Download-and-usage
-[worker-link]:        https://github.com/official-stockfish/fishtest/wiki/Running-the-worker
-[lc0-data-link]:      https://storage.lczero.org/files/training_data
-[odbl-link]:          https://opendatacommons.org/licenses/odbl/odbl-10.txt
-
-[build-badge]:        https://img.shields.io/github/actions/workflow/status/official-stockfish/Stockfish/stockfish.yml?branch=master&style=for-the-badge&label=stockfish&logo=github
-[commits-badge]:      https://img.shields.io/github/commits-since/official-stockfish/Stockfish/latest?style=for-the-badge
-[discord-badge]:      https://img.shields.io/discord/435943710472011776?style=for-the-badge&label=discord&logo=Discord
-[fishtest-badge]:     https://img.shields.io/website?style=for-the-badge&down_color=red&down_message=Offline&label=Fishtest&up_color=success&up_message=Online&url=https%3A%2F%2Ftests.stockfishchess.org%2Ftests%2Ffinished
-[license-badge]:      https://img.shields.io/github/license/official-stockfish/Stockfish?style=for-the-badge&label=license&color=success
-[release-badge]:      https://img.shields.io/github/v/release/official-stockfish/Stockfish?style=for-the-badge&label=official%20release
-[website-badge]:      https://img.shields.io/website?style=for-the-badge&down_color=red&down_message=Offline&label=website&up_color=success&up_message=Online&url=https%3A%2F%2Fstockfishchess.org
+Free software under the [GNU General Public License, version 3](Copying.txt). Each release contains its complete source code.

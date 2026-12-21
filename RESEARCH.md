@@ -1,0 +1,124 @@
+# Research
+
+Bobby exists to answer a question by playing games: which settings of Stockfish, tuned for long games, are wrong in short ones? This page describes how the question is studied, what has been tried, and how to carry on.
+
+The answer so far has two parts. The clock is wrong by a lot below five seconds per side, and [a better plan](docs/TIME_MANAGEMENT.md) for it accounts for most of what Bobby gains. The constants of the search are nearly right. Of about a hundred changes that were screened, [one](docs/ADAPTIVE_SEARCH.md#what-has-earned-a-second-value) held up.
+
+## Carrying on
+
+```sh
+python research/lab.py resume
+```
+
+This works through [`research/queue.txt`](research/queue.txt) from top to bottom. Finished work is skipped, and interrupted work continues at the game where it stopped, so the command can be stopped and repeated at any time. `--minutes 60` limits a session. The current state and the next steps are in [`research/STATE.md`](research/STATE.md).
+
+## Experiments
+
+<!-- experiments:start -->
+| Id | Question | Conditions | Games | Result | Outcome |
+| :-- | :-- | :-- | --: | --: | :-- |
+| [SANITY](research/experiments/SANITY-mirror.json) | Do builds from two compilers play identical games at fixed nodes? | 8,000 nodes | 60 | 0.0 ± 0.0 Elo | measured |
+| [T1](research/tuning/T1.json) | 65 constants together with SPSA | 12,000 nodes | 1,866 | too short to tell | stopped |
+| [R1](research/experiments/R1-regret.json) | Does scoring moves with a deep search need fewer nodes than playing games? |  |  | no more precise | dropped |
+| [H1](research/experiments/H1-history.json) | Do seven behaviours that upstream gave up for long games help short searches as a block? | 12,000 nodes | 400 | −3.5 ± 20.4 Elo | undecided |
+| [S1](research/tuning/S1.json) | Which of 28 constants want another value when a search has only 12,000 nodes? | 12,000 nodes | 4,476 | 1 of 28 gain, 2 lose | measured |
+| [S2](research/tuning/S2.json) | Which of 44 changes, time management included, help at 1+0.01? | 1+0.01 in nodes | 1,116 | 2 of 44 gain, 1 lose | measured |
+| [S3](research/tuning/S3.json) | Which of 12 tunes for long games should be taken back at 1+0.01, and which of 36 other changes help? | 1+0.01 in nodes | 402 | 3 of 48 gain, 3 lose | measured |
+| [L1](research/tuning/L1.json) | Do upstream's constants from before its tunes for long games suit 1+0.01 better? | 1+0.01 in nodes | 200 | both together −49 ± 37 Elo | dropped |
+| [H2](research/experiments/H2-prior.json) | Move ordering tables that start with experience |  |  | −10% nodes for two moves, then nothing | dropped |
+| [T2](research/tuning/T2.json) | How much more time per move is worth spending at 1+0.01? | 1+0.01 in nodes | 238 | 8 directions | measured |
+| [J1](research/tuning/J1.json) | Search and time management at 1+0.01, 44 directions together | 1+0.01 in nodes | 572 | the model did not predict new games | dropped |
+| [K1](research/tuning/K1.json) | Do the best supported changes hold as blocks: more time per move, a later time limit, and eight search constants? | 1+0.01 in nodes | 482 | 2.5 times the time per move: about +23 Elo | kept |
+| [K2](research/tuning/K2.json) | Twice the time per move, a later limit, and six search changes, each with an effect of its own | 1+0.01 in nodes | 1,048 | twice the time per move: +25 ± 11 Elo | kept |
+| [H3](research/experiments/H3-warm-start.json) | Starting the iterations where the last search left off |  |  | no extra depth | dropped |
+| [K3](research/tuning/K3.json) | A time plan with measured lag, twice the time for very short moves, and four search changes | 1+0.01 in nodes | 466 | 1 of 6 gain, 0 lose | measured |
+| [V1](research/experiments/V1-ultrabullet.json) | Bobby 0.1.0 against its upstream version at 1+0.01 | 1+0.01 in nodes | 3,000 | +21.1 ± 6.6 Elo | measured |
+<!-- experiments:end -->
+
+Each row links to a file with the hypothesis written before the first game, the source revision and checksum of both engines, compiler, hardware, limits, openings, the number of pairs with each result, and the decision.
+
+## Method
+
+An idea passes through up to four stages, each one more expensive than the last.
+
+1. **Screening.** [`spsa.py screen`](research/spsa.py) tests dozens of changes in the same games. In every pair of games, each change is switched on for one side, chosen at random, and off for the other. Averaged over many pairs the other changes cancel out, so the price of a screening does not grow with the number of ideas. It says which direction is worth following and is not precise enough to accept anything.
+2. **Repetition.** What looked good is screened again, in smaller groups and in new games. With dozens of changes in one screen, some always look good by chance, so this stage rejects most of them.
+3. **Tuning.** Values that survive can be refined with [`spsa.py run`](research/spsa.py), the method Fishtest uses. Changes to the clock are first replayed on recorded games with [`clock.py`](research/clock.py), which needs a few dozen games instead of thousands.
+4. **Verification.** The release candidate plays Stockfish from openings that no earlier stage has seen, for a number of games fixed beforehand. Only these matches appear in [BENCHMARKS.md](BENCHMARKS.md), whatever their result.
+
+Most games use a fixed number of nodes per move, or a clock that counts nodes instead of milliseconds (`--node-clock`, 1,000 nodes for each). Their results do not depend on what else the computer is doing. A release also plays matches with a real clock, to be sure that the measured gains exist outside the laboratory and that no game is lost on time.
+
+**A flaw in the early games.** Until the first verification match, the program that plays games with a clock in nodes went on after a threefold repetition or fifty moves, where the rules call a draw. This held for both sides alike. Of the first 1,372 games of V1, 84 went on and one of them had another result because of it. V1 has been corrected, move by move, to what the rules give. The screens were left as they are, since they only choose what to test next.
+
+## What upstream's history says
+
+Stockfish's commit messages publish the results of tests that failed as well as those that passed, and that is where Bobby's hypothesis comes from:
+
+- Since 2024, patches are accepted that lose short games as long as they win long ones. Examples with published numbers are in [docs/ADAPTIVE_SEARCH.md](docs/ADAPTIVE_SEARCH.md#the-observation).
+- Several times a year most constants of the search are tuned together at 60+0.6 on eight threads. Where a commit message also gives results for shorter games, the gain shrinks with the time control and turns into a loss:
+
+| Tune | Short | Long | Very long, eight threads |
+| :-- | --: | --: | --: |
+| `d9fd5165`, November 2025 | −0.3 ± 1.1 | +2.6 ± 1.5 | +7.2 ± 2.7 |
+| `e6d04b4e`, February 2026 | −5.6 ± 2.7 | | +3.0 ± 1.6, +4.1 ± 2.0 |
+| `a12dc6cc`, May 2026 | −1.5 ± 1.5 | | +1.4 ± 1.0, +2.4 ± 1.4 |
+
+  Elo, computed from the pair counts in the commit messages. Short is 10+0.1 and long 60+0.6, both on one thread. Sequential tests stop when they are ahead, so the gains are somewhat too high.
+- Several of the largest effects concern the last plies of the tree: whether a node with little depth left is searched, reduced or handed to quiescence search. They matter most when the tree is shallow, because then most nodes are of that kind.
+
+## Ideas that did not work
+
+Kept here so that nobody has to repeat them without knowing.
+
+**Restoring old behaviour as a block.** Seven settings that upstream had given up for the benefit of long games were switched back on for small searches. After 400 games at 12,000 nodes per move the set scored −3.5 ± 20.4 Elo. The value of a setting depends on the ones around it, and those had been retuned since. This is why the later experiments measure each change separately.
+
+**Going back to older constants.** The table above suggests a simple source of values for short searches: the ones upstream had before it tuned for long games. [`lineage.py`](research/lineage.py) follows about 170 constants through the twelve joint tunes since January 2025, even where the code around them changed. With all twelve taken back, 200 games at 1+0.01 gave −49 ± 37 Elo. The code has been rewritten between the tunes, and its constants belong together.
+
+**A model of all constants at once.** [`surface.py`](research/surface.py) fits one model, the Elo of a setting, to every pair of games played so far, and plays the next pair where the best setting may still be. After 286 pairs with 44 directions (J1) its predictions were compared with games that it had not seen. They had nothing to do with the results. The effects of single constants are a few Elo, and a few thousand games cannot tell them apart, however cleverly they are combined.
+
+**A warm start.** When a move has been played, much of the next search repeats what the hash table already knows. In short games these first iterations take 27% of all nodes. H3 let the search begin at a greater depth. It reached the same final depth with the same number of nodes: the early iterations were not wasted, they fill the tables that order the moves later.
+
+**Tables that start with experience.** Before a game, the tables that order the moves are filled with one constant each, and a short search leaves most entries untouched. [`prior.py`](research/prior.py) replaced the constants with averages from 300 earlier games. The first two searches of a game then needed roughly a tenth fewer nodes to reach the same depth. From the sixth move on there was no difference, because the tables had filled up by themselves. That is too little for a table of a megabyte.
+
+**Judging a search by its regret.** Instead of playing whole games, each engine picked a move in many positions, and a much deeper search scored the difference between the two moves. The hope was to need fewer nodes for the same certainty. As a check, a search of 16,000 nodes was compared with one of 11,000. The method did see the difference, but its uncertainty per node spent was no better than that of ordinary games, and it depends on an assumption about the judge that games do not need. It was dropped.
+
+## The tools
+
+| Command | Purpose |
+| :-- | :-- |
+| `lab.py build NAME [--ref COMMIT]` | Compile an engine from a commit or from the working tree, with its checksum and bench signature on record |
+| `lab.py speed A B` | Compare nodes per second in alternating runs |
+| `lab.py sprt ID CANDIDATE REFERENCE` | Sequential test, by default between 0 and 5 Elo |
+| `lab.py match ID CANDIDATE REFERENCE` | Match of fixed length |
+| `lab.py resume` | Continue the queue |
+| `lab.py report` | Rebuild the tables and charts of the documents and the website |
+| `spsa.py screen`, `effects` | Measure many changes at once, and show what each is worth |
+| `surface.py run`, `show` | Tune many directions together with a model of all games. See above for why it is no longer used |
+| `spsa.py run`, `show`, `apply` | Tune parameters with SPSA, show them, write them into `src/adaptive.h` |
+| `pgn.py ID` | Write the games of a match with a clock in nodes as PGN |
+| `lineage.py table` | List how upstream's tunes changed each constant |
+| `clock.py record`, `replay` | Record how engines use their clock, and replay the games with another time plan |
+| `prior.py` | Average the move ordering tables over many games and measure what they save. Needs the engine patch in `research/patches` |
+| `profile.py ENGINE` | Sample where the engine spends its time (Windows) |
+| `tests/stress.py ENGINE` | Search with random parameters, to find crashes and failed assertions |
+| `tests/board.py ENGINE` | Compare the rules of chess as the lab applies them with the engine, in random games |
+
+Engine changes of rejected experiments that would be hard to write again are kept in [`research/patches`](research/patches). They apply to version 0.1.0 with `git apply`.
+
+The tools need Python 3.9 or newer. `surface.py` and `prior.py` also need numpy. Results worth keeping go to `research/`, which is part of the repository. Engines, games and logs go to `work/`, which is not.
+
+## Setting up
+
+On Windows the tools expect the following below `work/`. On Linux and macOS the compilers of the system are used and the first line is not needed.
+
+| Folder | Content |
+| :-- | :-- |
+| `work/msys64` | [MSYS2](https://www.msys2.org) with `make`, `mingw-w64-ucrt-x86_64-gcc`, and from the CLANG64 environment `mingw-w64-clang-x86_64-clang`, `-lld` and `-llvm` |
+| `work/tools/fastchess` | A release of [Fastchess](https://github.com/Disservin/fastchess/releases) |
+| `work/books` | `UHO_Lichess_4852_v1.epd` and any other book from [official-stockfish/books](https://github.com/official-stockfish/books), unpacked |
+
+The network is downloaded by the first build. Tuning needs an engine whose parameters are UCI options:
+
+```sh
+python research/lab.py build bobby-tune --define=-DBOBBY_TUNE
+```

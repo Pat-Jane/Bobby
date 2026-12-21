@@ -1,23 +1,21 @@
-# This CITATION.cff file was generated with cffinit.
-# Visit https://bit.ly/cffinit to generate yours today!
-
 cff-version: 1.2.0
-title: Stockfish
-message: >-
-  Please cite this software using the metadata from this
-  file.
+title: Bobby
+message: Please cite Stockfish as well, from which Bobby is derived.
 type: software
 authors:
+  - name: The Bobby developers (see AUTHORS file)
   - name: The Stockfish developers (see AUTHORS file)
-repository-code: 'https://github.com/official-stockfish/Stockfish'
-url: 'https://stockfishchess.org/'
-repository-artifact: 'https://stockfishchess.org/download/'
-abstract: Stockfish is a free and strong UCI chess engine.
+repository-code: 'https://github.com/__OWNER__/Bobby'
+url: 'https://__OWNER_LC__.github.io/Bobby/'
+abstract: A chess engine built on Stockfish that adapts its search to the size of the search.
 keywords:
   - chess
-  - artificial intelligence (AI)
-  - tree search
   - alpha-beta search
-  - neural networks (NN)
   - efficiently updatable neural networks (NNUE)
 license: GPL-3.0
+references:
+  - type: software
+    title: Stockfish
+    authors:
+      - name: The Stockfish developers
+    repository-code: 'https://github.com/official-stockfish/Stockfish'
