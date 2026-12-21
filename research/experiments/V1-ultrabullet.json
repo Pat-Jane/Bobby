@@ -1,0 +1,78 @@
+{
+  "id": "V1-ultrabullet",
+  "kind": "match",
+  "title": "Bobby 0.1.0 against its upstream version at 1+0.01",
+  "status": "done",
+  "decision": "completed",
+  "hypothesis": "The time plan and the null move value gain about 35 Elo at one second per game. The clock replay and the screens suggest that.",
+  "candidate": {
+    "name": "bobby",
+    "commit": "578edfe832",
+    "dirty": "",
+    "source_tree": "9f2a8f6c80e55c3826c26df984f6ac9900f97d7b",
+    "bench": 2586089,
+    "compiler": "clang",
+    "compiler_version": "clang version 23.1.8 (https://github.com/msys2/MINGW-packages 76c1cbab809b8c8bc3e32456db51b6da69fe1d60)",
+    "arch": "x86-64-avx512icl",
+    "pgo": true,
+    "extra": "",
+    "network": "nn-f12a5c2e781c.nnue",
+    "sha256": "065ea42b4222906622f4298dcd8998f7da49eab28371eb12e0d3cb54de006e94"
+  },
+  "reference": {
+    "name": "sf-dev",
+    "commit": "358d194869",
+    "dirty": "",
+    "source_tree": "",
+    "bench": 2363272,
+    "compiler": "clang",
+    "compiler_version": "clang version 23.1.8 (https://github.com/msys2/MINGW-packages 76c1cbab809b8c8bc3e32456db51b6da69fe1d60)",
+    "arch": "x86-64-avx512icl",
+    "pgo": true,
+    "extra": "",
+    "network": "nn-f12a5c2e781c.nnue",
+    "sha256": "11c4838831ce39c0175fb0e165827a8439f7116450673e45d39d8786b8264b33"
+  },
+  "options_candidate": {},
+  "options_reference": {},
+  "limit": "1+0.01",
+  "node_clock": true,
+  "threads": 1,
+  "hash": 16,
+  "book": "holdout",
+  "opening_offset": 0,
+  "variant": "standard",
+  "max_games": 3000,
+  "chunk": 200,
+  "concurrency": 7,
+  "hardware": {
+    "cpu": "AMD Ryzen 7 7800X3D 8-Core Processor",
+    "logical_cores": 8,
+    "os": "win32"
+  },
+  "created": "2026-12-21T23:07:49Z",
+  "updated": "2026-12-21T23:47:16Z",
+  "seconds": 2367.7,
+  "penta": [
+    13,
+    285,
+    726,
+    459,
+    17
+  ],
+  "wld": [
+    854,
+    672,
+    1474
+  ],
+  "issues": {},
+  "result": {
+    "games": 3000,
+    "elo": 21.1037,
+    "ci95": 6.6115,
+    "nelo": 39.7878,
+    "nelo_ci95": 12.4328,
+    "los": 1.0
+  },
+  "note": "The program that ran this match played on after a threefold repetition or fifty moves. Afterwards 209 of 3,000 games were cut where the rules end them, for both sides alike. That changed the result of 5. Before, the pairs were [13, 285, 723, 462, 17]."
+}
