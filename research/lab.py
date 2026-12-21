@@ -246,12 +246,36 @@ def build(name: str, ref: str | None, comp: str, arch: str | None, jobs: int,
 
 # --------------------------------------------------------------------------- speed
 
+def processor_time(exe: pathlib.Path, *args: str) -> tuple[str, float]:
+    """Run an engine command. Return its output and the seconds of processor time it used."""
+    if not IS_WINDOWS:
+        import resource
+        before = resource.getrusage(resource.RUSAGE_CHILDREN)
+    p = subprocess.Popen([str(exe), *args], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+                         encoding="utf-8", errors="replace", cwd=exe.parent, **LOW_PRIORITY)
+    out = p.communicate(timeout=900)[0]
+    if IS_WINDOWS:
+        import ctypes
+        from ctypes import wintypes
+        t = [wintypes.FILETIME() for _ in range(4)]  # created, exited, kernel, user, in units of 100 ns
+        if not ctypes.windll.kernel32.GetProcessTimes(wintypes.HANDLE(int(p._handle)), *map(ctypes.byref, t)):
+            raise ctypes.WinError()
+        return out, sum((x.dwHighDateTime << 32) + x.dwLowDateTime for x in t[2:]) / 1e7
+    after = resource.getrusage(resource.RUSAGE_CHILDREN)
+    return out, after.ru_utime + after.ru_stime - before.ru_utime - before.ru_stime
+
+
 def speed(names: list[str], rounds: int, bench_args: list[str], eid: str | None = None, title: str = "") -> dict:
-    """Interleaved bench runs, so load from other programs hits every engine alike."""
+    """Nodes per second of processor time, so that other programs have little influence. The runs
+    alternate, and every engine searches the same number of nodes from each position."""
+    bench_args = bench_args or ["16", "1", "100000", "default", "nodes"]
+    start = {n: statistics.median(processor_time(ENGINES / f"{n}{EXE}", "compiler")[1] for _ in range(5)) for n in names}
     data: dict[str, list[int]] = {n: [] for n in names}
     for i in range(rounds):
         for n in (names if i % 2 == 0 else names[::-1]):
-            data[n].append(bench(ENGINES / f"{n}{EXE}", *bench_args)[1])
+            out, seconds = processor_time(ENGINES / f"{n}{EXE}", "bench", *bench_args)
+            nodes = int(re.search(r"Nodes searched\s*:\s*(\d+)", out)[1])
+            data[n].append(int(nodes / (seconds - start[n])))
     base = data[names[-1]]
     out = {}
     for n in names:
@@ -571,6 +595,9 @@ def resume(max_minutes: float | None) -> None:
         path = experiment_path(job[2]) if job[0] == "lab" and len(job) > 2 and job[1] in ("sprt", "match") else None
         if path and path.exists() and load_json(path)["status"] == "done":
             print("done    ", summary(load_json(path)))
+            continue
+        if job[:2] == ["lab", "speed"] and "--id" in job and experiment_path(job[job.index("--id") + 1]).exists():
+            print("done    ", " ".join(job[1:]))
             continue
         left = None if max_minutes is None else max_minutes - (time.time() - START) / 60
         if left is not None and left <= 0:

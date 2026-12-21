@@ -268,7 +268,8 @@ def speed_html(x: dict) -> str:
         out.append(f'<div class="row"><div class="name"><b>{NAMES.get(name, name)}</b></div>'
                    f'<div class="track"><i style="width:{100 * e["median_nps"] / peak:.2f}%"></i></div>'
                    f'<div class="val"><b>{e["median_nps"] / 1e6:.2f}M</b> {rel}</div></div>')
-    out.append(f"<figcaption>Median nodes per second on one thread over {x['rounds']} alternating runs of the built-in bench. "
+    out.append(f"<figcaption>Median nodes per second of processor time on one thread, from {x['rounds']} alternating runs of the "
+               "built-in bench with 100,000 nodes for each position. "
                f"Percentages are against {NAMES.get(x['base'], x['base'])}.</figcaption></figure>")
     return "\n".join(out)
 

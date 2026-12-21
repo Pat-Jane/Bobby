@@ -2308,5 +2308,5 @@
   "updated": "2026-12-21T22:53:18Z",
   "conclusion": "Twice the time per move holds up. Among the search constants only the null move threshold keeps the sign it had in every earlier run. K3 continues with a better time plan and the constants that are not clearly useless.",
   "verdict": "kept",
-  "result_text": "twice the time per move: +27 \u00b1 11 Elo"
+  "result_text": "twice the time per move: +25 \u00b1 11 Elo"
 }
