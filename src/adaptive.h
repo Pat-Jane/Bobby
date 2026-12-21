@@ -110,7 +110,7 @@ namespace Stockfish::Adaptive {
     X(rfpNoTt, 20, 20, -10, 60) \
     X(rfpImproving, 2790, 2790, 800, 5000) \
     X(nmpDepth, 14, 14, 0, 40) \
-    X(nmpBase, 368, 368, 100, 700) \
+    X(nmpBase, 300, 368, 100, 700) \
     X(nmpNear, 57, 57, 0, 160) \
     X(nmpReduce, 7168, 7168, 3072, 11264) \
     X(nmpEvalDiv, 261, 261, 100, 600) \
