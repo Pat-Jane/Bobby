@@ -112,7 +112,7 @@ Engine::Engine(std::optional<std::filesystem::path> path) :
 
     options.add("nodestime", Option(0, 0, 10000));
 
-    // With this option off the search is exactly the upstream Stockfish search
+    // With this option off, search and time management are exactly those of upstream Stockfish
     options.add("Adaptive Search", Option(true, [](const Option& o) {
                     Adaptive::Enabled = bool(int(o));
                     return std::nullopt;

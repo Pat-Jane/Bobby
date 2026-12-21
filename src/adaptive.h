@@ -29,16 +29,16 @@
 // Budget-adaptive search
 //
 // Stockfish uses one set of search constants for every time control and tunes it at very
-// long ones (60+0.6 on eight threads). Many of those constants are known to scale: the value
-// that is best for a search of ten million nodes is measurably worse for a search of a
-// hundred thousand. Upstream resolves the conflict in favour of long searches.
+// long ones (60+0.6 on eight threads). Some of these tunes lost a little in short games, as
+// their commit messages show, and were accepted for what they gain in long ones.
 //
-// Bobby keeps both. Every parameter below has a "shallow" value, used while the search is
+// Bobby can keep both. Every parameter below has a "shallow" value, used while the search is
 // small, and a "deep" value, which is always the upstream constant. At the start of each
 // iteration the two are blended according to the logarithm of the number of nodes searched
-// so far. From DeepNodes on, the search is exactly the upstream search.
+// so far. From DeepNodes on, all values are upstream's.
 //
-// Parameters whose two values are equal are compile-time constants and cost nothing.
+// A shallow value differs only where games have shown that it should. Parameters whose two
+// values are equal are compile-time constants and cost nothing.
 
 namespace Stockfish::Adaptive {
 
