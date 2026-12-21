@@ -1,0 +1,563 @@
+{
+  "id": "T1",
+  "engine": {
+    "name": "bobby-tune",
+    "commit": "358d194869",
+    "dirty": "84643a50",
+    "bench": 2423767,
+    "compiler": "clang",
+    "compiler_version": "clang version 23.1.8 (https://github.com/msys2/MINGW-packages 76c1cbab809b8c8bc3e32456db51b6da69fe1d60)",
+    "arch": "x86-64-avx512icl",
+    "pgo": true,
+    "extra": "-DBOBBY_TUNE",
+    "network": "nn-f12a5c2e781c.nnue",
+    "sha256": "06d4916480bfc3711fa03d66bbbe7a8b2cd3e7832fe5771179b58c9d465a1ec4"
+  },
+  "nodes": 12000,
+  "pairs": 20000,
+  "rate": 0.0025,
+  "book": "screen",
+  "opening_offset": 100000,
+  "k": 933,
+  "seconds": 760.3,
+  "created": "2026-12-21T20:34:33Z",
+  "outcomes": [
+    34,
+    227,
+    399,
+    217,
+    51
+  ],
+  "hardware": {
+    "cpu": "AMD Ryzen 7 7800X3D 8-Core Processor",
+    "logical_cores": 8,
+    "os": "win32"
+  },
+  "params": {
+    "redOffset": {
+      "value": 988.0943114705841,
+      "start": 961,
+      "deep": 961,
+      "min": 0,
+      "max": 2400,
+      "c": 171.42857142857142
+    },
+    "redImproving": {
+      "value": 203.9539449750124,
+      "start": 193,
+      "deep": 193,
+      "min": 0,
+      "max": 500,
+      "c": 35.714285714285715
+    },
+    "redScale": {
+      "value": 1039.9340917956736,
+      "start": 1024,
+      "deep": 1024,
+      "min": 600,
+      "max": 1500,
+      "c": 64.28571428571429
+    },
+    "redPv": {
+      "value": 563.7157851570794,
+      "start": 532,
+      "deep": 532,
+      "min": -500,
+      "max": 2000,
+      "c": 178.57142857142858
+    },
+    "ttPvPrune": {
+      "value": 898.4266466330204,
+      "start": 958,
+      "deep": 958,
+      "min": -1000,
+      "max": 2500,
+      "c": 250.0
+    },
+    "ttPvLmr": {
+      "value": 2130.9670583753336,
+      "start": 2230,
+      "deep": 2230,
+      "min": 0,
+      "max": 5000,
+      "c": 357.14285714285717
+    },
+    "ttPvLmrPv": {
+      "value": 968.3648315847654,
+      "start": 986,
+      "deep": 986,
+      "min": -500,
+      "max": 2500,
+      "c": 214.28571428571428
+    },
+    "ttPvLmrValue": {
+      "value": 839.6509844603816,
+      "start": 889,
+      "deep": 889,
+      "min": -500,
+      "max": 2500,
+      "c": 214.28571428571428
+    },
+    "ttPvLmrDepth": {
+      "value": 795.1082370073632,
+      "start": 834,
+      "deep": 834,
+      "min": -500,
+      "max": 2500,
+      "c": 214.28571428571428
+    },
+    "ttPvLmrCut": {
+      "value": 948.8108583620613,
+      "start": 933,
+      "deep": 933,
+      "min": -500,
+      "max": 2500,
+      "c": 214.28571428571428
+    },
+    "lmrOffset": {
+      "value": 826.5953604370012,
+      "start": 696,
+      "deep": 696,
+      "min": -1000,
+      "max": 2500,
+      "c": 250.0
+    },
+    "lmrMoveCount": {
+      "value": 70.7954628877658,
+      "start": 70,
+      "deep": 70,
+      "min": 0,
+      "max": 200,
+      "c": 14.285714285714286
+    },
+    "lmrCut": {
+      "value": 4247.422349051363,
+      "start": 4267,
+      "deep": 4267,
+      "min": 1500,
+      "max": 7000,
+      "c": 392.85714285714283
+    },
+    "lmrCutNoTt": {
+      "value": 1047.7856141663292,
+      "start": 1031,
+      "deep": 1031,
+      "min": -500,
+      "max": 3000,
+      "c": 250.0
+    },
+    "lmrTtCapture": {
+      "value": 1063.2114526293904,
+      "start": 1057,
+      "deep": 1057,
+      "min": -500,
+      "max": 3000,
+      "c": 250.0
+    },
+    "lmrCutoff": {
+      "value": 252.50869174763966,
+      "start": 257,
+      "deep": 257,
+      "min": -500,
+      "max": 1500,
+      "c": 142.85714285714286
+    },
+    "lmrTtMove": {
+      "value": 1944.985691550251,
+      "start": 1909,
+      "deep": 1909,
+      "min": 0,
+      "max": 4000,
+      "c": 285.7142857142857
+    },
+    "lmrStat": {
+      "value": 432.78503586217863,
+      "start": 429,
+      "deep": 429,
+      "min": 100,
+      "max": 900,
+      "c": 57.142857142857146
+    },
+    "fullNoTt": {
+      "value": 1311.8294052518377,
+      "start": 1244,
+      "deep": 1244,
+      "min": -500,
+      "max": 3000,
+      "c": 250.0
+    },
+    "fullReduce": {
+      "value": 5090.468831184654,
+      "start": 5114,
+      "deep": 5114,
+      "min": 2500,
+      "max": 9000,
+      "c": 464.2857142857143
+    },
+    "deeper": {
+      "value": 54.478195131192955,
+      "start": 58,
+      "deep": 58,
+      "min": 0,
+      "max": 160,
+      "c": 11.428571428571429
+    },
+    "shallower": {
+      "value": 7.261109338715719,
+      "start": 8,
+      "deep": 8,
+      "min": -10,
+      "max": 40,
+      "c": 3.5714285714285716
+    },
+    "lmpBase": {
+      "value": 3.33847577851852,
+      "start": 3,
+      "deep": 3,
+      "min": 0,
+      "max": 12,
+      "c": 0.8571428571428571
+    },
+    "lmpScale": {
+      "value": 1017.5777546033748,
+      "start": 1024,
+      "deep": 1024,
+      "min": 500,
+      "max": 2000,
+      "c": 107.14285714285714
+    },
+    "captFutBase": {
+      "value": 233.81305285149344,
+      "start": 234,
+      "deep": 234,
+      "min": 60,
+      "max": 480,
+      "c": 30.0
+    },
+    "captFutDepth": {
+      "value": 238.28002858717005,
+      "start": 238,
+      "deep": 238,
+      "min": 80,
+      "max": 480,
+      "c": 28.571428571428573
+    },
+    "captSee": {
+      "value": 174.10268400990583,
+      "start": 173,
+      "deep": 173,
+      "min": 60,
+      "max": 340,
+      "c": 20.0
+    },
+    "histPrune": {
+      "value": 4332.186358790787,
+      "start": 4346,
+      "deep": 4346,
+      "min": 1500,
+      "max": 9000,
+      "c": 535.7142857142857
+    },
+    "histLmr": {
+      "value": 1018.5104138086649,
+      "start": 1024,
+      "deep": 1024,
+      "min": 300,
+      "max": 2200,
+      "c": 135.71428571428572
+    },
+    "quietFutBase": {
+      "value": 156.5073085871183,
+      "start": 152,
+      "deep": 152,
+      "min": -50,
+      "max": 400,
+      "c": 32.142857142857146
+    },
+    "quietFutDepth": {
+      "value": 111.3640426465732,
+      "start": 112,
+      "deep": 112,
+      "min": 40,
+      "max": 240,
+      "c": 14.285714285714286
+    },
+    "quietFutAlpha": {
+      "value": 95.24611277806599,
+      "start": 86,
+      "deep": 86,
+      "min": -40,
+      "max": 240,
+      "c": 20.0
+    },
+    "quietSee": {
+      "value": 24.475981359940285,
+      "start": 25,
+      "deep": 25,
+      "min": 5,
+      "max": 60,
+      "c": 3.9285714285714284
+    },
+    "singBeta": {
+      "value": 1012.7048450267752,
+      "start": 947,
+      "deep": 947,
+      "min": 300,
+      "max": 2200,
+      "c": 135.71428571428572
+    },
+    "singBetaTtPv": {
+      "value": 954.92933614949,
+      "start": 970,
+      "deep": 970,
+      "min": 0,
+      "max": 2400,
+      "c": 171.42857142857142
+    },
+    "doubleBase": {
+      "value": -6.077963177408239,
+      "start": -2,
+      "deep": -2,
+      "min": -60,
+      "max": 120,
+      "c": 12.857142857142858
+    },
+    "doublePv": {
+      "value": 202.81802404199138,
+      "start": 191,
+      "deep": 191,
+      "min": 0,
+      "max": 480,
+      "c": 34.285714285714285
+    },
+    "doubleQuiet": {
+      "value": 155.72489829860817,
+      "start": 161,
+      "deep": 161,
+      "min": 0,
+      "max": 400,
+      "c": 28.571428571428573
+    },
+    "tripleBase": {
+      "value": 63.66713782425771,
+      "start": 70,
+      "deep": 70,
+      "min": -40,
+      "max": 280,
+      "c": 22.857142857142858
+    },
+    "triplePv": {
+      "value": 265.5090951223921,
+      "start": 267,
+      "deep": 267,
+      "min": 0,
+      "max": 600,
+      "c": 42.857142857142854
+    },
+    "tripleQuiet": {
+      "value": 188.65160843791105,
+      "start": 198,
+      "deep": 198,
+      "min": 0,
+      "max": 480,
+      "c": 34.285714285714285
+    },
+    "razor": {
+      "value": 342.7886446477439,
+      "start": 339,
+      "deep": 339,
+      "min": 120,
+      "max": 700,
+      "c": 41.42857142857143
+    },
+    "rfpBase": {
+      "value": 43.048157294175134,
+      "start": 45,
+      "deep": 45,
+      "min": 10,
+      "max": 110,
+      "c": 7.142857142857143
+    },
+    "rfpCap": {
+      "value": 87.6879069486744,
+      "start": 87,
+      "deep": 87,
+      "min": 40,
+      "max": 180,
+      "c": 10.0
+    },
+    "rfpNoTt": {
+      "value": 19.248584946393322,
+      "start": 20,
+      "deep": 20,
+      "min": -10,
+      "max": 60,
+      "c": 5.0
+    },
+    "rfpImproving": {
+      "value": 2695.289177331937,
+      "start": 2790,
+      "deep": 2790,
+      "min": 800,
+      "max": 5000,
+      "c": 300.0
+    },
+    "nmpDepth": {
+      "value": 13.85856690616936,
+      "start": 14,
+      "deep": 14,
+      "min": 0,
+      "max": 40,
+      "c": 2.857142857142857
+    },
+    "nmpBase": {
+      "value": 356.6648014923799,
+      "start": 368,
+      "deep": 368,
+      "min": 100,
+      "max": 700,
+      "c": 42.857142857142854
+    },
+    "nmpNear": {
+      "value": 57.14031520205666,
+      "start": 57,
+      "deep": 57,
+      "min": 0,
+      "max": 160,
+      "c": 11.428571428571429
+    },
+    "nmpReduce": {
+      "value": 7197.12376008439,
+      "start": 7168,
+      "deep": 7168,
+      "min": 3072,
+      "max": 11264,
+      "c": 585.1428571428571
+    },
+    "nmpEvalDiv": {
+      "value": 257.1700839539798,
+      "start": 261,
+      "deep": 261,
+      "min": 100,
+      "max": 600,
+      "c": 35.714285714285715
+    },
+    "probCut": {
+      "value": 238.347188506052,
+      "start": 242,
+      "deep": 242,
+      "min": 100,
+      "max": 440,
+      "c": 24.285714285714285
+    },
+    "iirCut": {
+      "value": 5.937260605011512,
+      "start": 6,
+      "deep": 6,
+      "min": 2,
+      "max": 12,
+      "c": 0.7142857142857143
+    },
+    "iirPv": {
+      "value": 6.022245086537709,
+      "start": 6,
+      "deep": 6,
+      "min": 2,
+      "max": 12,
+      "c": 0.7142857142857143
+    },
+    "iirPvTwo": {
+      "value": 9.025790216873068,
+      "start": 9.0,
+      "deep": 20,
+      "min": 2,
+      "max": 20,
+      "c": 1.2857142857142858
+    },
+    "hindsight": {
+      "value": 166.34776314895444,
+      "start": 166,
+      "deep": 166,
+      "min": 40,
+      "max": 400,
+      "c": 25.714285714285715
+    },
+    "qsFutility": {
+      "value": 316.2973837223288,
+      "start": 316,
+      "deep": 316,
+      "min": 100,
+      "max": 560,
+      "c": 32.857142857142854
+    },
+    "qsSee": {
+      "value": 71.46768132947433,
+      "start": 74,
+      "deep": 74,
+      "min": 0,
+      "max": 200,
+      "c": 14.285714285714286
+    },
+    "aspiration": {
+      "value": 5.451647317883175,
+      "start": 5,
+      "deep": 5,
+      "min": 2,
+      "max": 20,
+      "c": 1.2857142857142858
+    },
+    "alphaReduce": {
+      "value": 3.062024561259627,
+      "start": 3,
+      "deep": 3,
+      "min": 0,
+      "max": 5,
+      "c": 0.35714285714285715
+    },
+    "bonusMult": {
+      "value": 136.98196145013534,
+      "start": 133,
+      "deep": 133,
+      "min": 40,
+      "max": 300,
+      "c": 18.571428571428573
+    },
+    "bonusMax": {
+      "value": 1354.0006328953352,
+      "start": 1379,
+      "deep": 1379,
+      "min": 500,
+      "max": 3000,
+      "c": 178.57142857142858
+    },
+    "malusMult": {
+      "value": 995.0428743444731,
+      "start": 968,
+      "deep": 968,
+      "min": 300,
+      "max": 2000,
+      "c": 121.42857142857143
+    },
+    "malusMax": {
+      "value": 2257.9086537222647,
+      "start": 2244,
+      "deep": 2244,
+      "min": 800,
+      "max": 4500,
+      "c": 264.2857142857143
+    },
+    "lmrCont": {
+      "value": 1297.9130509210754,
+      "start": 1305,
+      "deep": 1305,
+      "min": 300,
+      "max": 3000,
+      "c": 192.85714285714286
+    }
+  },
+  "updated": "2026-12-21T20:47:15Z",
+  "title": "65 constants together with SPSA",
+  "result_text": "too short to tell",
+  "verdict": "stopped",
+  "conclusion": "Stopped after 933 of 20,000 pairs to test settings that upstream had given up for long games first (H1). Later runs screened single changes instead: 65 values at once need far more games than one desktop computer can play."
+}

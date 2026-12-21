@@ -1,0 +1,27 @@
+{
+  "id": "R1-regret",
+  "kind": "method",
+  "title": "Does scoring moves with a deep search need fewer nodes than playing games?",
+  "status": "done",
+  "decision": "rejected",
+  "hypothesis": "Two settings can be compared by letting both choose a move in many positions and scoring the difference with a much deeper search. If the moves differ rarely, this could need fewer nodes than whole games for the same certainty.",
+  "method": "Positions from the screening book, one move per setting, judged by a search of 300,000 nodes. Elo predicted from the scores.",
+  "trials": [
+    {
+      "question": "11,000 against 16,000 nodes per move, where the answer is known to be negative",
+      "positions": 60,
+      "elo": -90.4,
+      "ci95": 43.5
+    },
+    {
+      "question": "PV node reductions of two plies without a hash move, at 16,000 nodes",
+      "positions": 120,
+      "elo": -22.6,
+      "ci95": 38.9
+    }
+  ],
+  "conclusion": "It sees a large difference, but with no better precision per node than games, and it adds an assumption about the judge. Dropped.",
+  "result_text": "no more precise",
+  "created": "2026-12-21T20:35:00Z",
+  "updated": "2026-12-21T21:27:00Z"
+}

@@ -1,0 +1,83 @@
+{
+  "id": "H1-history",
+  "kind": "match",
+  "title": "Do seven behaviours that upstream gave up for long games help short searches as a block?",
+  "status": "done",
+  "decision": "inconclusive",
+  "hypothesis": "Restore the behaviours upstream removed only because they scale badly (40e0486d, 8b32e482, dabffbce, b73c8982), for shallow searches",
+  "candidate": {
+    "name": "bobby-tune",
+    "commit": "358d194869",
+    "dirty": "e895f690",
+    "bench": 2326325,
+    "compiler": "clang",
+    "compiler_version": "clang version 23.1.8 (https://github.com/msys2/MINGW-packages 76c1cbab809b8c8bc3e32456db51b6da69fe1d60)",
+    "arch": "x86-64-avx512icl",
+    "pgo": true,
+    "extra": "-DBOBBY_TUNE",
+    "network": "nn-f12a5c2e781c.nnue",
+    "sha256": "95bfa2a54912259061be4d87b60e456c7d6447ad26b6f847a634bfc34f4bd7d6"
+  },
+  "reference": {
+    "name": "sf-dev",
+    "commit": "358d194869",
+    "dirty": "",
+    "bench": 2363272,
+    "compiler": "clang",
+    "compiler_version": "clang version 23.1.8 (https://github.com/msys2/MINGW-packages 76c1cbab809b8c8bc3e32456db51b6da69fe1d60)",
+    "arch": "x86-64-avx512icl",
+    "pgo": true,
+    "extra": "",
+    "network": "nn-f12a5c2e781c.nnue",
+    "sha256": "11c4838831ce39c0175fb0e165827a8439f7116450673e45d39d8786b8264b33"
+  },
+  "options_candidate": {
+    "shallow_iirPv": "1",
+    "shallow_iirPvTwo": "1",
+    "shallow_iirCut": "7",
+    "shallow_iirCutTwo": "7",
+    "shallow_iirUpper": "7",
+    "shallow_ttPvPrune": "0",
+    "shallow_shallowerTwo": "4"
+  },
+  "options_reference": {},
+  "limit": "nodes=12000",
+  "threads": 1,
+  "hash": 16,
+  "book": "screen",
+  "opening_offset": 0,
+  "variant": "standard",
+  "max_games": 2400,
+  "chunk": 400,
+  "concurrency": 5,
+  "hardware": {
+    "cpu": "AMD Ryzen 7 7800X3D 8-Core Processor",
+    "logical_cores": 8,
+    "os": "win32"
+  },
+  "created": "2026-12-21T20:50:48Z",
+  "updated": "2026-12-21T20:58:59Z",
+  "seconds": 491.6,
+  "penta": [
+    10,
+    40,
+    98,
+    48,
+    4
+  ],
+  "wld": [
+    115,
+    119,
+    166
+  ],
+  "issues": {},
+  "result": {
+    "games": 400,
+    "elo": -3.4745,
+    "ci95": 20.4492,
+    "nelo": -5.7922,
+    "nelo_ci95": 34.0487,
+    "los": 0.3694
+  },
+  "conclusion": "Stopped after 400 of 2,400 planned games. The value of these settings depends on the constants around them, which upstream has retuned since, so S1 measures every change on its own instead."
+}

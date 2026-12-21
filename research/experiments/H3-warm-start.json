@@ -1,0 +1,46 @@
+{
+  "id": "H3-warm-start",
+  "kind": "nodes",
+  "title": "Starting the iterations where the last search left off",
+  "hypothesis": "When the opponent plays the expected reply, a quarter (18,000 nodes per move) to a third (150,000) of all nodes go into iterations that the previous search had already covered at the same depth. Starting near the stored depth of the root position, with a window around its stored value, should save them.",
+  "change": "research/patches/H3-warm-start.patch: if the hash table holds an exact value for the root position, the first iteration runs at the stored depth plus one minus a margin.",
+  "engine": {
+    "name": "bobby-warm",
+    "commit": "358d194869",
+    "dirty": "766e55a1",
+    "source_tree": "",
+    "bench": 2363272,
+    "compiler": "clang",
+    "compiler_version": "clang version 23.1.8 (https://github.com/msys2/MINGW-packages 76c1cbab809b8c8bc3e32456db51b6da69fe1d60)",
+    "arch": "x86-64-avx512icl",
+    "pgo": false,
+    "extra": "-DBOBBY_TUNE",
+    "network": "nn-f12a5c2e781c.nnue",
+    "sha256": "078e8b63c3f1878be4d9924c755d7895e98347d1f725687d1afd6ebb8c0d343a"
+  },
+  "hardware": {
+    "cpu": "AMD Ryzen 7 7800X3D 8-Core Processor",
+    "logical_cores": 8,
+    "os": "win32"
+  },
+  "updated": "2026-12-21T22:44:17Z",
+  "created": "2026-12-21T22:44:17Z",
+  "measure": "Mean depth completed with the same number of nodes, along the same games",
+  "results": {
+    "18,000 nodes per move, 290 searches": {
+      "no warm start": "12.03",
+      "margin 4": "12.00",
+      "margin 3": "11.95",
+      "margin 2": "12.13",
+      "margin 1": "11.80"
+    },
+    "120,000 nodes per move, 160 searches": {
+      "no warm start": "14.76",
+      "margin 3": "14.82",
+      "margin 2": "14.80"
+    }
+  },
+  "decision": "rejected",
+  "conclusion": "The same nodes reach the same depth. The early iterations are not wasted: they fill the hash table and order the moves, which makes the later ones cheaper by about as much as they cost.",
+  "result_text": "no extra depth"
+}

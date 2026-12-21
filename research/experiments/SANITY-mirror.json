@@ -1,0 +1,75 @@
+{
+  "id": "SANITY-mirror",
+  "kind": "match",
+  "title": "Do builds from two compilers play identical games at fixed nodes?",
+  "status": "done",
+  "decision": "completed",
+  "hypothesis": "Same source, two compilers, fixed nodes: every pair must split 1-1",
+  "candidate": {
+    "name": "sf-dev",
+    "commit": "358d194869",
+    "dirty": "",
+    "bench": 2363272,
+    "compiler": "clang",
+    "compiler_version": "clang version 23.1.8 (https://github.com/msys2/MINGW-packages 76c1cbab809b8c8bc3e32456db51b6da69fe1d60)",
+    "arch": "x86-64-avx512icl",
+    "pgo": true,
+    "extra": "",
+    "network": "nn-f12a5c2e781c.nnue",
+    "sha256": "11c4838831ce39c0175fb0e165827a8439f7116450673e45d39d8786b8264b33"
+  },
+  "reference": {
+    "name": "sf-dev-gcc",
+    "commit": "358d194869",
+    "dirty": "",
+    "bench": 2363272,
+    "compiler": "gcc",
+    "compiler_version": "g++.exe (Rev7, Built by MSYS2 project) 16.2.0",
+    "arch": "x86-64-avx512icl",
+    "pgo": true,
+    "extra": "",
+    "network": "nn-f12a5c2e781c.nnue",
+    "sha256": "22642a79f5a90915372a44b8e54f43dd501889906ef49cbf8413dfe22dde8e94"
+  },
+  "options_candidate": {},
+  "options_reference": {},
+  "limit": "nodes=8000",
+  "threads": 1,
+  "hash": 16,
+  "book": "screen",
+  "opening_offset": 0,
+  "variant": "standard",
+  "max_games": 60,
+  "chunk": 60,
+  "concurrency": 3,
+  "hardware": {
+    "cpu": "AMD Ryzen 7 7800X3D 8-Core Processor",
+    "logical_cores": 8,
+    "os": "win32"
+  },
+  "created": "2026-12-21T20:21:06Z",
+  "updated": "2026-12-21T20:22:26Z",
+  "seconds": 79.5,
+  "penta": [
+    0,
+    0,
+    30,
+    0,
+    0
+  ],
+  "wld": [
+    15,
+    15,
+    30
+  ],
+  "issues": {},
+  "result": {
+    "games": 60,
+    "elo": -0.0,
+    "ci95": 0.0,
+    "nelo": 0.0,
+    "nelo_ci95": 87.9133,
+    "los": 0.5
+  },
+  "conclusion": "Yes: all 30 pairs were split evenly, move for move. The match runner and the pair statistics work as intended."
+}
