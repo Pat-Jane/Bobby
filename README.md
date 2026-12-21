@@ -94,7 +94,7 @@ Same processor, threads, hash, compiler and flags for both sides, balanced openi
 python research/lab.py resume
 ```
 
-This picks up the experiment queue where it stopped, at reduced priority, and leaves the cores you are using alone. [RESEARCH.md](RESEARCH.md) explains the method and the tools, and [ROADMAP.md](ROADMAP.md) says what comes next.
+This picks up the experiment queue where it stopped. It runs at reduced priority, so your own programs come first. [RESEARCH.md](RESEARCH.md) explains the method and the tools, and [ROADMAP.md](ROADMAP.md) says what comes next.
 
 ## Contributing
 
