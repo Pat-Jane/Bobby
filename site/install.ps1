@@ -44,8 +44,8 @@
             if ($have -ne $line.Substring(0, 64)) { throw "The checksum of $name.zip is wrong. Nothing was installed." }
             Expand-Archive "$tmp\$name.zip" -DestinationPath $tmp -Force
 
-            $test = 'compiler' | & "$tmp\$name\bobby.exe" 2>$null
-            if ($LASTEXITCODE -ne 0 -or -not ($test -match 'Bobby')) {
+            $test = try { 'compiler' | & "$tmp\$name\bobby.exe" 2>$null } catch { $null }
+            if ($null -eq $test -or $LASTEXITCODE -ne 0 -or -not ($test -match 'Bobby')) {
                 Write-Host 'This build does not run on your processor. Trying the next one.'
                 continue
             }
