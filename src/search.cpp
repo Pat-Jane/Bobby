@@ -406,6 +406,7 @@ void Search::Worker::start_searching() {
         ponder = UCIEngine::move(bestThread->rootMoves[0].pv[1], rootPos.is_chess960());
 
     auto bestmove = UCIEngine::move(bestThread->rootMoves[0].pv[0], rootPos.is_chess960());
+    main_manager()->tm.finish(limits, rootPos.side_to_move(), rootPos.game_ply(), elapsed());
     main_manager()->updates.onBestmove(bestmove, ponder);
 }
 

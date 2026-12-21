@@ -1,6 +1,7 @@
 /*
   Stockfish, a UCI chess playing engine derived from Glaurung 2.1
   Copyright (C) 2004-2026 The Stockfish developers (see AUTHORS file)
+  Modified for Bobby since 2026-12-21, see the project history
 
   Stockfish is free software: you can redistribute it and/or modify
   it under the terms of the GNU General Public License as published by
@@ -53,6 +54,7 @@ class TimeManagement {
 
     void clear();
     void advance_nodes_time(i64 nodes);
+    void finish(const Search::LimitsType& limits, Color us, int ply, TimePoint used);
 
    private:
     static constexpr TimePoint NoBound = std::numeric_limits<TimePoint>::max() / 2;
@@ -66,6 +68,14 @@ class TimeManagement {
     i64  availableNodes    = -1;
     int  previousMovesToGo = 0;
     i64  cyclicBudget      = 0;
+
+    // Bobby: what the clock should show at our next move, and the time that moves have lost
+    // on average between the search and the clock
+    TimePoint expectedTime = 0;
+    int       expectedPly  = -1;
+    double    lag          = 0;
+    int       lagSamples   = 0;
+    TimePoint longestTime  = 0;
 };
 
 }  // namespace Stockfish

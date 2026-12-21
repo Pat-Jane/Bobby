@@ -1,6 +1,7 @@
 /*
   Stockfish, a UCI chess playing engine derived from Glaurung 2.1
   Copyright (C) 2004-2026 The Stockfish developers (see AUTHORS file)
+  Modified for Bobby since 2026-12-21, see the project history
 
   Stockfish is free software: you can redistribute it and/or modify
   it under the terms of the GNU General Public License as published by
@@ -22,6 +23,7 @@
 #include <cassert>
 #include <cmath>
 
+#include "adaptive.h"
 #include "search.h"
 #include "types.h"
 #include "ucioption.h"
@@ -34,11 +36,21 @@ TimePoint TimeManagement::maximum() const { return maximumTime; }
 void TimeManagement::clear() {
     availableNodes    = -1;  // When in 'nodes as time' mode
     previousMovesToGo = 0;
+    expectedPly       = -1;
+    lagSamples        = 0;
+    longestTime       = 0;
 }
 
 void TimeManagement::advance_nodes_time(i64 nodes) {
     assert(useNodesTime);
     availableNodes = std::max(i64(0), availableNodes - nodes);
+}
+
+// Called at the end of the search to remember what our clock should show at the next move.
+// The time used while pondering is not known here.
+void TimeManagement::finish(const Search::LimitsType& limits, Color us, int ply, TimePoint used) {
+    expectedPly  = limits.time[us] && !limits.ponderMode ? ply + 2 : -1;
+    expectedTime = limits.time[us] + limits.inc[us] - used;
 }
 
 // Called at the beginning of the search and calculates
@@ -107,11 +119,32 @@ void TimeManagement::init(Search::LimitsType& limits,
     // If less than one second, gradually reduce mtg.
     // In cyclic time controls we keep the actual movestogo as horizon.
     if (scaledTime < 1000 && limits.movestogo == 0)
-        mtg = int(scaledTime * 0.05);
+        mtg = std::max(int(scaledTime * 0.05), Adaptive::Enabled ? Adaptive::tmHorizon : 0);
+
+    // Bobby: Move Overhead is a worst case. Measure what a move really loses outside the search,
+    // and plan the coming moves with that. The limit for this move keeps the full overhead.
+    const bool adaptive        = Adaptive::Enabled && limits.movestogo == 0;
+    TimePoint  plannedOverhead = moveOverhead;
+
+    if (adaptive && Adaptive::tmLag)
+    {
+        if (ply == expectedPly)
+        {
+            const double lost = double(std::clamp(expectedTime - limits.time[us], TimePoint(0),
+                                                  1000 * TimePoint(scaleFactor)));
+            lag += (lost - lag) * std::max(1.0 / ++lagSamples, 0.1);
+        }
+
+        if (lagSamples)
+        {
+            plannedOverhead = TimePoint(lag) + scaleFactor;
+            moveOverhead    = std::max(moveOverhead, TimePoint(lag));
+        }
+    }
 
     // Make sure timeLeft is > 0 since we may use it as a divisor
     TimePoint timeLeft = std::max(TimePoint(1), limits.time[us] + limits.inc[us] * (mtg - 1)
-                                                  - moveOverhead * (2 + mtg));
+                                                  - plannedOverhead * (2 + mtg));
 
     // x basetime (+ z increment)
     // If there is a healthy increment, timeLeft can exceed the actual available
@@ -155,11 +188,35 @@ void TimeManagement::init(Search::LimitsType& limits,
         optScale *= 1 + 0.9 * std::min(timeAdvantage, 0.0);
     }
 
+    // Bobby: with very little time per move, spend it earlier. The later moves then live on the
+    // increment, so this needs one. The plan can be zero or less when the clock is nearly empty.
+    if (adaptive)
+    {
+        const double planned   = std::max(optScale * timeLeft / scaleFactor, 1.0);
+        const double increment = double(limits.inc[us]) / scaleFactor;
+
+        const Adaptive::Budget budget(planned, 2 * increment / planned);
+        optScale *= budget.tmOptimum;
+        maxScale *= budget.tmMaximum;
+    }
+
+    double hardLimit = 0.8097 * limits.time[us] - moveOverhead;
+    optimumTime      = TimePoint(std::max(1.0, optScale * timeLeft));
+
+    // Planning closer to the end of the clock needs a reserve for the hiccups of a computer
+    if (adaptive && Adaptive::tmReserve)
+    {
+        longestTime = std::max(longestTime, limits.time[us]);
+
+        const double reserve =
+          std::min(double(Adaptive::tmReserve * scaleFactor), 0.09 * double(longestTime));
+        hardLimit   = std::min(hardLimit, limits.time[us] - moveOverhead - reserve);
+        optimumTime = std::min(optimumTime, TimePoint(std::max(1.0, hardLimit)));
+    }
+
     // Limit the maximum possible time for this move
-    optimumTime = TimePoint(std::max(1.0, optScale * timeLeft));
     maximumTime =
-      TimePoint(std::max(double(optimumTime), std::min(0.8097 * limits.time[us] - moveOverhead,
-                                                       maxScale * optimumTime)));
+      TimePoint(std::max(double(optimumTime), std::min(hardLimit, maxScale * optimumTime)));
 
     if (options["Ponder"])
         optimumTime += optimumTime / 4;
