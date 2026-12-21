@@ -114,8 +114,8 @@ namespace Stockfish::Adaptive {
     X(nmpNear, 57, 57, 0, 160) \
     X(nmpReduce, 7168, 7168, 3072, 11264) \
     X(nmpEvalDiv, 261, 261, 100, 600) \
-    X(probCut, 242, 242, 100, 440) \
-    X(probCutMin, 3, 3, 1, 8) \
+    X(probCut, 242, 242, 130, 440) \
+    X(probCutMin, 3, 3, 2, 8) \
     X(ttCutDepth, 4, 4, 0, 5) \
     X(iirCut, 6, 6, 1, 12) \
     X(iirCutTwo, 99, 99, 1, 99) \
@@ -133,7 +133,7 @@ namespace Stockfish::Adaptive {
     X(rfpWorsening, 316, 316, 0, 1200) \
     X(rfpCorr, 187260, 187260, 50000, 800000) \
     X(nmpImproving, 46, 46, -40, 200) \
-    X(probCutImproving, 66, 66, 0, 200) \
+    X(probCutImproving, 66, 66, 0, 120) \
     /* history updates */ \
     X(bonusMult, 133, 133, 40, 300) \
     X(bonusMax, 1379, 1379, 500, 3000) \
@@ -233,6 +233,10 @@ inline int log2_nodes(u64 n) {
 
 #ifdef BOBBY_TUNE
 
+// Products of parameters stay within 32 bits for the values in use, but not for every value
+// that tuning may try
+using Product = i64;
+
 // In tuning builds every parameter is a UCI option
 extern bool Enabled;
 extern int  ShallowEnd, DeepStart;
@@ -264,6 +268,8 @@ struct Values {
 };
 
 #else
+
+using Product = int;
 
 inline bool Enabled = true;
 

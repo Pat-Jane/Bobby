@@ -1713,17 +1713,17 @@ moves_loop:  // When in check, search starts here
 
         // scaledBonus ranges from 0 to roughly 2.3M, overflows happen for
         // multipliers larger than 900
-        const int scaledBonus =
+        const Adaptive::Product scaledBonus =
           std::min(ap.prevMult * depth - ap.prevOffset, int(ap.prevMax)) * bonusScale;
 
         update_continuation_histories(ss - 1, pos.piece_on(prevSq), prevSq,
-                                      scaledBonus * ap.prevCont / 16384);
+                                      int(scaledBonus * ap.prevCont / 16384));
 
-        mainHistory[~us][(ss - 1)->currentMove.raw()] << scaledBonus * ap.prevMain / 32768;
+        mainHistory[~us][(ss - 1)->currentMove.raw()] << int(scaledBonus * ap.prevMain / 32768);
 
         if (type_of(pos.piece_on(prevSq)) != PAWN && (ss - 1)->currentMove.type_of() != PROMOTION)
             sharedHistory.pawn_entry(pos)[pos.piece_on(prevSq)][prevSq]
-              << scaledBonus * ap.prevPawn / 8192;
+              << int(scaledBonus * ap.prevPawn / 8192);
     }
 
     // Bonus for the prior capture that caused the fail low
@@ -2133,7 +2133,8 @@ void update_continuation_histories(Stack* ss, Piece pc, Square to, int bonus) {
                 positiveCount++;
 
             int multiplier = CMHCMultipliers[positiveCount];
-            historyEntry << bonus * weight * multiplier / 65536 + 73 * (i < 2);
+            historyEntry << int(Adaptive::Product(bonus) * weight * multiplier / 65536)
+                              + 73 * (i < 2);
         }
     }
 }

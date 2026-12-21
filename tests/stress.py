@@ -3,9 +3,11 @@
 
     python tests/stress.py path/to/engine [--seconds 60] [--jobs 2] [--seed 1]
 
-Every round sets all parameters to random values inside their ranges and searches random positions
-with random limits, threads and MultiPV. Moves have to be legal and the engine must not stop. Use a
-build with sanitizers to catch undefined behaviour as well:
+Every round sets all parameters to random values inside their ranges, searches random positions
+with random limits, threads and MultiPV, and plays a few moves on a clock that runs badly. Moves
+have to be legal and the engine must not stop. Use a build with sanitizers and asserts to catch
+undefined behaviour as well. debug=yes also turns link-time optimisation off, which LLVM 23 cannot
+combine with the address sanitizer on Windows:
 
     make -C src build ARCH=x86-64-avx2 debug=yes sanitize="address undefined" CXXFLAGS=-DBOBBY_TUNE
 """
@@ -53,6 +55,30 @@ def legal_moves(engine: Engine) -> list[str]:
     return [m[1] for m in (re.match(r"([a-h][1-8][a-h][1-8][qrbn]?): 1$", x) for x in engine.until("Nodes searched")) if m]
 
 
+def clock_game(engine: Engine, rng: random.Random) -> int:
+    """A few moves of one game with a random clock, increment, delay between the moves and period."""
+    position, moves = f"position fen {rng.choice(POSITIONS)}", []
+    clock, inc = rng.choice((-50, 1, 30, 200, 900)), rng.choice((0, 1, 10))
+    delay, period = rng.choice((0, 3, 60)), rng.choice((0, 0, 0, 3))
+    for n in range(rng.choice((2, 6))):
+        engine.send(position + (" moves " + " ".join(moves) if moves else ""))
+        legal = legal_moves(engine)
+        if not legal:
+            return n
+        t = time.monotonic()
+        other = rng.choice((1, clock, 5000))
+        engine.send(f"go wtime {clock if n % 2 == 0 else other} btime {other if n % 2 == 0 else clock} winc {inc} binc {inc}"
+                    + (f" movestogo {period - n % period}" if period else ""))
+        best = engine.until("bestmove", 60)
+        assert not any("runtime error" in x for x in best), "\n".join(best[-5:])
+        move = best[-1].split()[1]
+        assert move in legal, (position, moves, best[-1], clock, inc, delay, period)
+        clock += inc - delay - int(1000 * (time.monotonic() - t))
+        clock = clock or 1  # exactly 0 means that there is no clock
+        moves.append(move)
+    return n + 1
+
+
 def worker(path: str, seed: int, until: float) -> tuple[int, int]:
     rng = random.Random(seed)
     engine = Engine(path)
@@ -69,7 +95,8 @@ def worker(path: str, seed: int, until: float) -> tuple[int, int]:
             engine.send(f"setoption name {n} value {v}")
         engine.send(f"setoption name Threads value {rng.choice((1, 1, 1, 3))}",
                     f"setoption name MultiPV value {rng.choice((1, 1, 1, 4))}",
-                    f"setoption name Hash value {rng.choice((1, 4, 16))}", "ucinewgame")
+                    f"setoption name Hash value {rng.choice((1, 4, 16))}",
+                    f"setoption name nodestime value {rng.choice((0, 0, 0, 20))}", "ucinewgame")
         for _ in range(4):
             position = f"position fen {rng.choice(POSITIONS)}"
             moves: list[str] = []
@@ -92,6 +119,10 @@ def worker(path: str, seed: int, until: float) -> tuple[int, int]:
             move = best[-1].split()[1]
             assert (move in legal) if legal else move == "(none)", (position, moves, best[-1], values)
             searches += 1
+        try:
+            searches += clock_game(engine, rng)
+        except AssertionError as e:
+            raise AssertionError(f"seed {seed}, round {rounds}: {e}\n{values}") from None
     engine.close()
     return rounds, searches
 
