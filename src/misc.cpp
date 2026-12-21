@@ -55,7 +55,7 @@ namespace fs = std::filesystem;
 namespace {
 
 // Version number or dev.
-constexpr std::string_view version = "dev";
+constexpr std::string_view version = "0.1.0";
 
 // The upstream commit that this version of Bobby is based on
 constexpr std::string_view upstream = "dev-20261221-358d1948";
