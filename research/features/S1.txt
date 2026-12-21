@@ -1,0 +1,34 @@
+# S1: which constants want a different value when the search is only 12,000 nodes?
+#
+# Directions come from upstream's own notes and test results. A change that "scales well" is tried
+# in reverse, and changes that won at short time controls but were removed for scaling are restored.
+# Steps are deliberately large, 15 to 40 per cent, so that a real difference shows.
+
+pvIir:      iirPv=1 iirPvTwo=1                  # 40e0486d, 8b32e482 reversed
+cutIir:     iirCutTwo=7                         # 8b32e482 reversed
+cutUpper:   iirUpper=7                          # 8b32e482 reversed
+ttPvPrune:  ttPvPrune=0                         # dabffbce reversed
+shallower:  shallowerTwo=4                      # b73c8982 reversed
+quietFut:   quietFutBase=200 quietFutDepth=136  # 43b2d65d: frequent futility pruning scales well
+lmrCut:     lmrCut=3400                         # e6d04b4e, a12dc6cc raised it
+redScale:   redScale=940
+singular:   singBeta=1250 singBetaTtPv=1250     # higher singularBeta scales well
+extend:     doubleBase=20 tripleBase=110        # lower extension margins scale well
+histLmr:    histLmr=770                         # lower divisors scale well
+aspiration: aspiration=9
+rfp:        rfpBase=38 rfpCap=74
+nullMove:   nmpBase=300
+razor:      razor=260
+histPrune:  histPrune=3400
+lmp:        lmpScale=850
+seePrune:   captSee=138 quietSee=20
+bonus:      bonusMult=170 bonusMax=1800
+malus:      malusMult=1240 malusMax=2900
+lmrTtMove:  lmrTtMove=2400
+fullDepth:  fullReduce=4200
+qsearch:    qsFutility=260 qsSee=40
+probCut:    probCut=195
+alphaRed:   alphaReduce=4
+lmrPv:      ttPvLmr=1800
+lmrStat:    lmrStat=550
+hindsight:  hindsight=110

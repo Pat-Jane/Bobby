@@ -1,0 +1,219 @@
+diff --git a/src/engine.cpp b/src/engine.cpp
+index 05218d4..50c8c79 100644
+--- a/src/engine.cpp
++++ b/src/engine.cpp
+@@ -31,6 +31,9 @@
+ #include <vector>
+ 
+ #include "adaptive.h"
++#ifdef BOBBY_TUNE
++    #include "prior.h"
++#endif
+ #include "evaluate.h"
+ #include "misc.h"
+ #include "nnue/network.h"
+@@ -315,6 +318,16 @@ void Engine::save_network(const std::optional<std::filesystem::path>& file) {
+ 
+ // utility functions
+ 
++#ifdef BOBBY_TUNE
++bool Engine::prior(const std::string& what, const std::string& file) {
++    wait_for_search_finished();
++    if (what == "add")
++        Prior::add(*threads.main_thread()->worker);
++    dirty = true;
++    return what == "save" ? Prior::save(file) : what == "load" ? Prior::load(file) : true;
++}
++#endif
++
+ void Engine::trace_eval() const {
+     std::unique_ptr<Position> p = std::make_unique<Position>();
+     p->set(pos.fen(), options["UCI_Chess960"]);
+diff --git a/src/engine.h b/src/engine.h
+index 9980be1..61629bc 100644
+--- a/src/engine.h
++++ b/src/engine.h
+@@ -103,6 +103,9 @@ class Engine {
+     // utility functions
+ 
+     void trace_eval() const;
++#ifdef BOBBY_TUNE
++    bool prior(const std::string& what, const std::string& file);
++#endif
+ 
+     const OptionsMap& get_options() const;
+     OptionsMap&       get_options();
+diff --git b/src/prior.h b/src/prior.h
+new file mode 100644
+index 0000000..7d4cad1
+--- /dev/null
++++ b/src/prior.h
+@@ -0,0 +1,124 @@
++/*
++  Bobby, a UCI chess engine derived from Stockfish
++  Copyright (C) 2026 The Bobby developers (see AUTHORS file)
++
++  Bobby is free software: you can redistribute it and/or modify
++  it under the terms of the GNU General Public License as published by
++  the Free Software Foundation, either version 3 of the License, or
++  (at your option) any later version.
++
++  Bobby is distributed in the hope that it will be useful,
++  but WITHOUT ANY WARRANTY; without even the implied warranty of
++  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
++  GNU General Public License for more details.
++
++  You should have received a copy of the GNU General Public License
++  along with this program.  If not, see <http://www.gnu.org/licenses/>.
++*/
++
++#ifndef PRIOR_H_INCLUDED
++#define PRIOR_H_INCLUDED
++
++#include <fstream>
++#include <string>
++#include <vector>
++
++#include "history.h"
++#include "types.h"
++
++// Research only: what do the move ordering tables look like after a search, on average?
++//
++// Upstream fills them with one constant before a game. `prior add` adds the current tables to a
++// running sum, `prior save` writes the sums, and `prior load` reads starting values that are then
++// used instead of the constants.
++
++namespace Stockfish::Prior {
++
++// One flat array: main, capture, pawn (without the pawn structure), continuation, correction
++constexpr usize MainSize = 2 * 65536, CaptSize = 16 * 64 * 2 * 8, PawnSize = 16 * 64,
++                ContSize = 4 * 1024 * 1024, CorrSize = 1024 * 1024;
++constexpr usize Size = MainSize + CaptSize + PawnSize + ContSize + CorrSize;
++
++inline std::vector<float> sum, count;
++inline std::vector<i16>   start;
++
++// Calls f(index, entry) for every table entry
++template<typename Worker, typename F>
++void each(Worker& w, bool pawns, F&& f) {
++    usize i = 0;
++    for (auto& c : w.mainHistory)
++        for (auto& e : c)
++            f(i++, e);
++    for (auto& pc : w.captureHistory)
++        for (auto& to : pc)
++            for (auto& t : to)
++                for (auto& e : t)
++                    f(i++, e);
++    if (pawns)
++        for (usize k = 0; k < w.sharedHistory.pawnHistory.get_size(); ++k)
++        {
++            usize j = i;
++            for (auto& pc : w.sharedHistory.pawnHistory[k])
++                for (auto& e : pc)
++                    f(j++, e);
++        }
++    i += PawnSize;
++    for (auto& check : w.continuationHistory)
++        for (auto& capture : check)
++            for (auto& pc : capture)
++                for (auto& to : pc)
++                    for (auto& pc2 : to)
++                        for (auto& e : pc2)
++                            f(i++, e);
++    for (auto& pc : w.continuationCorrectionHistory)
++        for (auto& to : pc)
++            for (auto& pc2 : to)
++                for (auto& e : pc2)
++                    f(i++, e);
++}
++
++inline int fill_value(usize i) {
++    return i < MainSize                                    ? -5
++         : i < MainSize + CaptSize                         ? -731
++         : i < MainSize + CaptSize + PawnSize              ? -1292
++         : i < MainSize + CaptSize + PawnSize + ContSize   ? -553
++                                                           : 5;
++}
++
++template<typename Worker>
++void add(Worker& w) {
++    sum.resize(Size);
++    count.resize(Size);
++    each(w, true, [](usize i, auto& e) {
++        const int v = e, fill = start.empty() ? fill_value(i) : start[i];
++        if (v != fill)
++            sum[i] += float(v), count[i] += 1;
++    });
++}
++
++inline bool save(const std::string& file) {
++    std::ofstream f(file, std::ios::binary);
++    f.write(reinterpret_cast<const char*>(sum.data()), std::streamsize(sum.size() * sizeof(float)));
++    f.write(reinterpret_cast<const char*>(count.data()),
++            std::streamsize(count.size() * sizeof(float)));
++    return bool(f);
++}
++
++inline bool load(const std::string& file) {
++    start.assign(Size, 0);
++    std::ifstream f(file, std::ios::binary);
++    f.read(reinterpret_cast<char*>(start.data()), std::streamsize(Size * sizeof(i16)));
++    if (!f)
++        start.clear();
++    return bool(f);
++}
++
++template<typename Worker>
++void apply(Worker& w) {
++    if (!start.empty())
++        each(w, true, [](usize i, auto& e) { e = start[i]; });
++}
++
++}  // namespace Stockfish::Prior
++
++#endif  // #ifndef PRIOR_H_INCLUDED
+diff --git a/src/search.cpp b/src/search.cpp
+index 9bf11b8..d93f8f4 100644
+--- a/src/search.cpp
++++ b/src/search.cpp
+@@ -37,6 +37,9 @@
+ #include "bitboard.h"
+ #include "evaluate.h"
+ #include "history.h"
++#ifdef BOBBY_TUNE
++    #include "prior.h"
++#endif
+ #include "misc.h"
+ #include "movegen.h"
+ #include "movepick.h"
+@@ -843,6 +846,10 @@ void Search::Worker::clear() {
+         for (auto& h : to)
+             h.fill(5);
+ 
++#ifdef BOBBY_TUNE
++    Prior::apply(*this);
++#endif
++
+     refreshTable.clear(network[numaAccessToken]);
+ }
+ 
+diff --git a/src/uci.cpp b/src/uci.cpp
+index 34a076f..df57199 100644
+--- a/src/uci.cpp
++++ b/src/uci.cpp
+@@ -156,6 +156,14 @@ void UCIEngine::loop() {
+             sync_cout << engine.visualize() << sync_endl;
+         else if (token == "eval")
+             engine.trace_eval();
++#ifdef BOBBY_TUNE
++        else if (token == "prior")
++        {
++            std::string what, file;
++            is >> what >> file;
++            sync_cout << (engine.prior(what, file) ? "priorok" : "priorfailed") << sync_endl;
++        }
++#endif
+         else if (token == "compiler")
+             sync_cout << compiler_info() << sync_endl;
+         else if (token == "export_net")

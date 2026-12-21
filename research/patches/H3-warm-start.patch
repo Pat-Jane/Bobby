@@ -1,0 +1,52 @@
+diff --git a/src/adaptive.h b/src/adaptive.h
+index c0be7fa..95721cb 100644
+--- a/src/adaptive.h
++++ b/src/adaptive.h
+@@ -127,6 +127,8 @@ namespace Stockfish::Adaptive {
+     X(recordExt, 1, 1, 0, 1) \
+     X(qsFutility, 316, 316, 100, 560) \
+     X(qsSee, 74, 74, 0, 200) \
++    X(warmStart, 64, 64, 0, 64) \
++    X(warmBound, 0, 0, 0, 1) \
+     X(aspiration, 5, 5, 3, 20) \
+     X(aspGrow, 49, 49, 44, 160) \
+     X(alphaReduce, 3, 3, 0, 5) \
+diff --git a/src/search.cpp b/src/search.cpp
+index 9bf11b8..cef6c0f 100644
+--- a/src/search.cpp
++++ b/src/search.cpp
+@@ -473,6 +473,34 @@ bool Search::Worker::iterative_deepening() {
+         for (int i = 0; i < UINT_16_HISTORY_SIZE; i++)
+             mainHistory[c][i] = mainHistory[c][i] * ap.histAge / 1024;
+ 
++    // The search for the previous move has usually covered this position already, a quarter to
++    // a third of all nodes would go into repeating those iterations. If the table still knows
++    // the position, start near the depth it was searched to, with a window around its value.
++    if (ap.warmStart < 64 && multiPV == 1 && !skill.enabled() && !tbConfig.rootInTB
++        && !limits.depth && !limits.mate)
++    {
++        const auto [ttHit, ttData, ttWriter] = tt.probe(rootPos.key());
++
++        if (ttHit && ttData.depth > ap.warmStart && is_valid(ttData.value)
++            && !is_decisive(ttData.value) && (ttData.bound == BOUND_EXACT || ap.warmBound))
++        {
++            const auto rm = std::find(rootMoves.begin(), rootMoves.end(), ttData.move);
++
++            if (rm != rootMoves.end())
++            {
++                std::rotate(rootMoves.begin(), rm, rm + 1);
++                rootMoves[0].score = rootMoves[0].uciScore = rootMoves[0].averageScore =
++                  ttData.value;
++                rootMoves[0].meanSquaredScore = ttData.value * std::abs(ttData.value);
++
++                rootDepth         = ttData.depth - ap.warmStart;
++                lastBestMovePV    = rootMoves[0].pv;
++                lastBestMoveScore = ttData.value;
++                lastBestMoveDepth = 1;
++            }
++        }
++    }
++
+     // Iterative deepening loop until requested to stop or the target depth is reached
+     while (rootDepth + 1 < MAX_PLY && !threads.stop
+            && !(limits.depth && mainThread && rootDepth >= limits.depth))

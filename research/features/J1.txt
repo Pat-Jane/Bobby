@@ -1,0 +1,58 @@
+# J1: search and time management at 1+0.01, with the clock counted in nodes
+#
+# All directions that S1, S2 and S3 tested one by one, now with an amount t. Columns: name, lowest and
+# highest t, expected size of the effect in Elo at t = 1, change of the constants for t = 1.
+
+# time management
+optimum    -0.3 3.5 10: tmOptimum+=400
+maximum    -0.6 3    7: tmMaximum+=600
+next       -1   1.5  8: tmNext+=20
+stable     -1   1    8: tmStable+=300
+unsure     -1   1.5  8: tmInstability+=1000
+effort     -1   1    6: tmEffort+=150
+fall       -0.6 1    6: tmFallPrev+=200
+drop       -0.5 1    6: tmFallIter+=180
+
+# reductions
+stat       -1.6 1.1  5: lmrStat+=109
+ttmove     -1   2    5: lmrTtMove+=491
+scale      -1.5 1.5  4: redScale-=84
+histlmr    -1   1.5  4: histLmr-=254
+lmrpv      -1   1.5  4: ttPvLmr-=430
+cut        -1.2 1    4: lmrCut+=800
+full       -1   1    4: fullReduce+=1000
+alphared    0   1    4: alphaReduce+=1
+shallower   0   1    4: shallowerTwo+=4
+hindup      0   1    4: hindsightUp-=1
+hindsight  -1   1.2  4: hindsight+=60
+record      0   1    4: recordExt-=1
+
+# pruning
+null       -0.5 2    6: nmpBase-=70
+nullred    -1   1    6: nmpReduce+=1024
+rfp        -1   1.5  4: rfpBase-=7 rfpCap-=13
+razor      -1   1.2  4: razor+=80
+probcut    -1   1.5  4: probCut-=47
+probmin     0   1    4: probCutMin+=1
+lmp        -1.2 1.2  4: lmpScale+=176
+quietfut   -1   1.2  4: quietFutBase+=45 quietFutDepth+=22
+histprune  -1.2 1.2  4: histPrune+=950
+see        -1   1.2  4: captSee+=35 quietSee+=5.5
+prunepv    -0.5 1    4: ttPvPrune-=958
+qsearch    -1   1.2  4: qsFutility+=55 qsSee+=35
+ttcut      -2   0    3: ttCutDepth+=1
+
+# extensions and internal reductions
+extend     -1.5 1    5: doubleBase+=22 tripleBase+=40
+singular   -1   1.2  4: singBeta+=303 singBetaTtPv+=280
+singdepth   0   1    4: singDepth-=1
+pviir       0   1    4: iirPv-=5 iirPvTwo-=98
+
+# windows and histories
+asp        -0.5 2    4: aspiration+=4
+aspgrow    -0.2 2    4: aspGrow+=23
+bonus      -1   1.5  4: bonusMult+=37 bonusMax+=421
+malus      -1   1.5  4: malusMult+=272 malusMax+=656
+histage    -1   1.5  4: histAge+=160
+corrscale  -1.1 1    4: corrScale+=176
+corrrate   -1   1.5  4: corrRate+=343

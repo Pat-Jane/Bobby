@@ -1,0 +1,8 @@
+# K1: the strongest changes of S1, S2, S3 and J1 as blocks, at 1+0.01 with the clock counted in nodes
+#
+# clock1 and clock2 add up, so the four possible plans are 1, 1.5, 2 and 2.5 times upstream's time per move.
+
+clock1: tmOptimum+=512
+clock2: tmOptimum+=1024
+limit:  tmMaximum+=600
+search: nmpBase-=70 fullReduce+=1000 aspiration+=4 doubleBase-=22 tripleBase-=40 lmrTtMove+=491 rfpBase-=7 rfpCap-=13

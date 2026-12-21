@@ -1,0 +1,23 @@
+# Work for `python research/lab.py resume`, from top to bottom. Every line is a command of lab.py or
+# spsa.py. Finished work is skipped and interrupted work continues, so nothing has to be removed.
+# Add new experiments at the end, or further up if they are more urgent.
+
+# --- Engines. A build is skipped if its source has not changed ---
+
+lab build bobby
+lab build sf-dev --ref 358d1948
+lab build sf19 --ref sf_19 --define "-include iterator"
+lab build bobby-lab --define=-DBOBBY_TUNE
+
+# --- Verification of 0.1.0: openings that no screen has used, lengths fixed before the first game ---
+
+lab match V1-ultrabullet bobby sf-dev --tc 1+0.01 --node-clock --games 3000 --book holdout --offset 0 --concurrency 7 --chunk 200 --title "Bobby 0.1.0 against its upstream version at 1+0.01"
+lab match V2-bullet bobby sf-dev --tc 2+0.02 --node-clock --games 2000 --book holdout --offset 10000 --concurrency 7 --chunk 200 --title "Bobby 0.1.0 against its upstream version at 2+0.02"
+lab match V3-sf19 bobby sf19 --tc 1+0.01 --node-clock --games 1000 --book holdout --offset 20000 --concurrency 7 --chunk 200 --title "Bobby 0.1.0 against Stockfish 19 at 1+0.01"
+lab match V4-threads bobby sf-dev --tc 2+0.02 --node-clock --threads 2 --games 400 --book holdout --offset 30000 --concurrency 4 --chunk 100 --title "Bobby 0.1.0 against its upstream version with two threads"
+lab match V5-chess960 bobby sf-dev --tc 1+0.01 --node-clock --games 400 --book FRC_openings.epd --variant fischerandom --concurrency 7 --chunk 200 --title "Bobby 0.1.0 against its upstream version at Chess960"
+lab match V6-blitz bobby sf-dev --tc 10+0.1 --node-clock --games 500 --book holdout --offset 40000 --concurrency 7 --chunk 100 --title "Bobby 0.1.0 against its upstream version at 10+0.1"
+
+# --- Next questions ---
+
+lab sprt X1-extend bobby-lab bobby-lab --tc 1+0.01 --node-clock --opt doubleBase=-24 --opt tripleBase=30 --games 20000 --book screen --offset 310000 --concurrency 7 --chunk 200 --title "Extend singular moves more readily in small searches" --why "Lower thresholds for double and triple extensions scored above zero in S2, S3, K2 and K3, together +5.7 +/- 6.6 Elo."

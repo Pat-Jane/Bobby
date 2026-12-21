@@ -1,0 +1,56 @@
+# S2: search and time management at 1+0.01, with the clock counted in nodes (about 18,000 per move)
+#
+# Base: nmpBase=300, the clearest gain of S1. Changes that S1 left open are measured again with the
+# same step, those that lost there are tried in the other direction, and new ones are added.
+
+# as in S1
+aspiration: aspiration=9
+redScale:   redScale=940
+pvIir:      iirPv=1 iirPvTwo=1
+bonus:      bonusMult=170 bonusMax=1800
+shallower:  shallowerTwo=4
+histLmr:    histLmr=770
+lmrTtMove:  lmrTtMove=2400
+alphaRed:   alphaReduce=4
+rfp:        rfpBase=38 rfpCap=74
+probCut:    probCut=195
+lmrPv:      ttPvLmr=1800
+ttPvPrune:  ttPvPrune=0
+fullDepth:  fullReduce=4200
+malus:      malusMult=1240 malusMax=2900
+histPrune:  histPrune=3400
+singular:   singBeta=1250 singBetaTtPv=1250
+
+# the other way round
+lmrStat-:   lmrStat=320
+extend-:    doubleBase=-24 tripleBase=30
+seePrune-:  captSee=208 quietSee=31
+razor-:     razor=420
+lmp-:       lmpScale=1200
+hindsight-: hindsight=230
+qsearch-:   qsFutility=370 qsSee=110
+quietFut-:  quietFutBase=110 quietFutDepth=92
+lmrCut-:    lmrCut=5000
+
+# time management
+tmOptimum:  tmOptimum=1150
+tmMaximum:  tmMaximum=1250
+tmFallPrev: tmFallPrev=300
+tmFallIter: tmFallIter=170
+tmStable:   tmStable=1950
+tmInstab:   tmInstability=2900
+tmEffort:   tmEffort=640
+tmNext:     tmNext=62
+
+# new
+nullMore:   nmpBase=230
+nullDepth:  nmpReduce=6144
+histAge:    histAge=880                          # short searches add little history, so keep more of it
+singDepth:  singDepth=5
+ttCutDepth: ttCutDepth=2
+recordExt:  recordExt=0
+hindUp:     hindsightUp=2
+corrScale:  corrScale=1200
+corrRate:   corrRate=1400                        # learn faster from fewer samples
+probCutMin: probCutMin=4
+aspGrow:    aspGrow=72

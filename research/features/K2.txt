@@ -1,0 +1,13 @@
+# K2: twice upstream's time per move, a later limit, and the six search changes with the best evidence so far, each on its own
+#
+# Played at 1+0.01 with the clock counted in nodes. The replay of logged games in research/STATE.md predicts about
+# a quarter of a doubling of the search effort for the time plan.
+
+time:   tmOptimum+=1024
+limit:  tmMaximum+=600
+null:   nmpBase-=70
+window: aspiration+=4
+full:   fullReduce+=1000
+extend: doubleBase-=22 tripleBase-=40
+ttmove: lmrTtMove+=491
+rfp:    rfpBase-=7 rfpCap-=13

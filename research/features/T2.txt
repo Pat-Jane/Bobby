@@ -1,0 +1,13 @@
+# T2: time management at 1+0.01, with the clock counted in nodes
+#
+# Both sides reserve 1 ms per move for communication instead of 10, to see how much more time helps.
+# Columns: name, lowest and highest t, expected effect, change for t = 1.
+
+optimum -0.2 1 8: tmOptimum+=570
+maximum -0.6 1 8: tmMaximum+=800
+next    -1 1 8:   tmNext+=20
+stable  -1 1 8:   tmStable+=250
+unsure  -1 1 8:   tmInstability+=800
+effort  -1 1 8:   tmEffort+=150
+fall    -0.6 1 8: tmFallPrev+=200
+drop    -0.5 1 8: tmFallIter+=180

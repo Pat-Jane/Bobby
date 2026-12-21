@@ -1,0 +1,12 @@
+# K3: a time plan that measures the lag of the clock, and the search constants that K2 left open, at 1+0.01
+#
+# plan:  plan the coming moves with the lag that was measured, not with Move Overhead; look at least 25 moves ahead
+#        when short of time; never touch the last 90 milliseconds
+# share: twice upstream's time for moves planned below 12 milliseconds
+
+plan:   tmLag+=1 tmHorizon+=25 tmReserve+=90
+share:  tmOptimum+=1024
+null:   nmpBase-=70
+full:   fullReduce+=1000
+rfp:    rfpBase-=7 rfpCap-=13
+extend: doubleBase-=22 tripleBase-=40
