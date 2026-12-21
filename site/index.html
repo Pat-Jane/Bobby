@@ -1,0 +1,322 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bobby. A deeper move.</title>
+<meta name="description" content="An open-source chess engine built on Stockfish, exploring the limits of search, evaluation and computational chess.">
+<meta name="theme-color" content="#080807">
+<meta property="og:title" content="Bobby. A deeper move.">
+<meta property="og:description" content="An open-source chess engine built on Stockfish, exploring the limits of search, evaluation and computational chess.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://__OWNER_LC__.github.io/Bobby/">
+<meta property="og:image" content="https://__OWNER_LC__.github.io/Bobby/assets/social.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="assets/favicon.ico" sizes="16x16 24x24 32x32">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<link rel="preload" href="fonts/hanken-grotesk.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/plex-mono-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/site.css">
+<script>document.documentElement.classList.add("js")</script>
+</head>
+<body>
+<a class="skip" href="#analysis">Skip to content</a>
+
+<header class="head" data-head>
+  <div class="head-in">
+    <a class="brand" href="#top" aria-label="Bobby, top of page"><img src="assets/logo.svg" alt="Bobby" width="99" height="25"></a>
+    <nav class="nav" id="nav" aria-label="Sections">
+      <a href="#engine">Engine</a><a href="#benchmarks">Benchmarks</a><a href="#research">Research</a><a href="#changelog">Changelog</a>
+    </nav>
+    <div class="head-right">
+      <a class="icon-link" href="https://github.com/__OWNER__/Bobby"><svg width="17" height="17" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg><span>GitHub</span></a>
+      <button class="menu" type="button" data-menu aria-expanded="false" aria-controls="nav">Menu</button>
+      <a class="solid" href="#download" data-download>Download</a>
+    </div>
+  </div>
+</header>
+
+<main id="top">
+
+<div class="hero">
+  <canvas data-knight="assets/knight.bin" role="img" aria-label="A chess knight, drawn in the characters of chess notation, turning slowly"></canvas>
+  <div data-hero-text>
+    <p class="chip"><b data-version>0.1.0</b>Experimental release</p>
+    <h1>Bobby.<br>A deeper move.</h1>
+    <p class="lead">An open-source chess engine built on Stockfish, exploring the limits of search, evaluation and computational chess.</p>
+    <div class="get">
+      <div class="bar">
+        <label class="os"><span class="sr">Operating system</span>
+          <select data-os><option value="windows">Windows</option><option value="linux">Linux</option><option value="macos">macOS</option></select>
+          <svg width="9" height="6" viewBox="0 0 9 6" fill="none" stroke="currentColor" aria-hidden="true"><path d="M1 1l3.5 3.5L8 1"/></svg>
+        </label>
+        <span class="cmd"><i aria-hidden="true">$</i><code data-command>irm https://__OWNER_LC__.github.io/Bobby/install.ps1 | iex</code></span>
+        <button class="copy" type="button" data-copy aria-label="Copy the install command"><svg width="15" height="15" viewBox="0 0 15 15" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true"><path d="M4.5 4.5h9v9h-9z"/><path d="M10.500 4.500v-3h-9v9h3"/></svg></button>
+      </div>
+      <a class="ghost" href="https://github.com/__OWNER__/Bobby"><svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>GitHub</a>
+    </div>
+    <p class="hint" data-hint aria-live="polite">Paste this in PowerShell. It picks the build for your processor.</p>
+  </div>
+</div>
+
+<section class="s" id="analysis">
+  <div class="in">
+    <div class="top rise">
+      <p class="tag"><b>01</b>Analysis</p>
+      <div>
+        <h2>Watch the answer change as the search gets deeper.</h2>
+        <p class="sub">Four positions, analysed by Bobby on one thread. Every figure is recorded engine output. Drag the depth, or click a move to see it on the board.</p>
+      </div>
+    </div>
+    <div class="body study rise" data-study>
+      <div class="list" role="tablist" aria-label="Positions" aria-orientation="vertical"></div>
+      <div class="frame" role="tabpanel" aria-label="Analysis board">
+        <div class="board"></div>
+        <div class="panel">
+          <div class="score"><strong data-score>&nbsp;</strong><span data-verdict></span></div>
+          <div class="plot"></div>
+          <div class="scrub"><button type="button" data-play aria-label="Play the search from depth 1"></button><input type="range" min="1" max="30" value="1" aria-label="Search depth"><output></output></div>
+          <div class="line" data-line></div>
+          <div class="stats"><span>nodes<b data-nodes></b></span><span>time<b data-time></b></span><span>nodes/s<b data-nps></b></span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="s paper" id="engine">
+  <div class="in">
+    <div class="top rise">
+      <p class="tag"><b>02</b>Engine</p>
+      <div>
+        <h2>What is right for a long game can be wrong for a short one.</h2>
+        <p class="sub">Stockfish is tuned at ten seconds per side and more. Bobby looks for what that leaves out, and changes it only where games are short. In long searches it uses Stockfish's own settings.</p>
+      </div>
+    </div>
+    <div class="body cols rise">
+      <div>
+        <p class="no">2.1<span>Clock</span></p>
+<pre aria-hidden="true">
+<b> 1</b>  ...........|.......
+<b>11</b>  ..........|.....
+<b>21</b>  .........|..
+<b>31</b>  ....... |
+<b>41</b>  ....   |
+<b>51</b>  ....  |
+
+time per move at 1+0.01
+<b>.</b> Bobby   <b>|</b> Stockfish
+</pre>
+        <h3>No time left over</h3>
+        <p>Stockfish sets 10 ms per move aside for delays. Bobby measures the real delay and spends the rest where it counts most, on the early moves.</p>
+      </div>
+      <div>
+        <p class="no">2.2<span>Budget</span></p>
+<pre aria-hidden="true" data-blend>
+</pre>
+        <h3>Constants with two values</h3>
+        <p>148 search constants can take another value while a search is small, blended by the nodes spent so far. One has earned it: null moves are tried sooner.</p>
+      </div>
+      <div>
+        <p class="no">2.3<span>Evaluation</span></p>
+<pre aria-hidden="true">
+pieces  threats  pawns
+     \     |     /
+    <b>512</b> mine  <b>512</b> theirs
+          \ /
+          <b>32</b>
+           |
+          <b>32</b>
+           |
+         <b>score</b>
+</pre>
+        <h3>Stockfish's network, unchanged</h3>
+        <p>Positions are scored by a small quantised neural network, updated move by move. Bobby 0.1.0 ships the upstream network as it is.</p>
+      </div>
+      <div>
+        <p class="no">2.4<span>Proof</span></p>
+<pre aria-hidden="true">
+<b>accept</b> ---------------
+                  ..
+              .. .
+          . .. .
+     .. ..
+  0 .  .
+
+
+<b>reject</b> ---------------
+</pre>
+        <h3>Nothing ships untested</h3>
+        <p>A change is kept only after matches against the version without it. Openings are balanced by playing both colours.</p>
+      </div>
+    </div>
+    <div class="spec rise">
+      <p class="tag">Architecture</p>
+      <dl>
+        <div><dt>Search</dt><dd><b>Principal variation search</b> with null move, late move reductions, futility pruning, ProbCut and singular extensions</dd></div>
+        <div><dt>Time</dt><dd><b>Measured lag</b> instead of a fixed overhead, at least 25 moves ahead, up to 90 ms in reserve. Changed by Bobby</dd></div>
+        <div><dt>Adaptation</dt><dd><b>148</b> search constants that can have a second value, blended by the logarithm of the nodes searched. Added by Bobby</dd></div>
+        <div><dt>Evaluation</dt><dd><b>NNUE</b> nn-f12a5c2e781c, embedded in the executable</dd></div>
+        <div><dt>Hash table</dt><dd>Shared between threads without locks, three entries to a 32 byte cluster</dd></div>
+        <div><dt>Threads</dt><dd>Lazy SMP, up to 1,024 threads, NUMA aware</dd></div>
+        <div><dt>Endgames</dt><dd>Syzygy tablebases up to seven pieces</dd></div>
+        <div><dt>Protocol</dt><dd><b>UCI</b>, with Chess960, MultiPV and pondering. Works in the usual chess interfaces</dd></div>
+        <div><dt>Heritage</dt><dd>Everything here except the time plan and the adaptation is the work of the Stockfish developers. Bobby would not exist without it</dd></div>
+      </dl>
+    </div>
+  </div>
+</section>
+
+<section class="s" id="benchmarks">
+  <div class="in">
+    <div class="top rise">
+      <p class="tag"><b>03</b>Benchmarks</p>
+      <div>
+        <h2>Measured against Stockfish, on equal terms.</h2>
+        <!-- summary:start -->
+<p class="sub">Against the Stockfish version it is based on, Bobby scored +21.1 ± 6.6 Elo at 1+0.01, in 3,000 games.</p>
+<!-- summary:end -->
+      </div>
+    </div>
+    <div class="body rise">
+      <!-- benchmarks:start -->
+<figure class="chart elo" aria-label="Elo difference by time control">
+<div class="scale" aria-hidden="true"><div></div><div class="track"><span style="left:0.00%">−30</span><span style="left:16.67%">−20</span><span style="left:33.33%">−10</span><span style="left:50.00%">0</span><span style="left:66.67%">+10</span><span style="left:83.33%">+20</span><span style="left:100.00%">+30</span></div><div></div></div>
+<p class="against">against <b>Stockfish dev</b></p>
+<div class="row" tabindex="0"><div class="name"><b>1+0.01 in nodes</b><span>1 thread</span></div><div class="track"><u style="left:0.00%"></u><u style="left:16.67%"></u><u style="left:33.33%"></u><u style="left:50.00%" class=zero></u><u style="left:66.67%"></u><u style="left:83.33%"></u><u style="left:100.00%"></u><i class="ci" style="left:74.15%;width:22.04%"></i><i class="pt" style="left:85.17%"></i><em>3,000 games: 854 won, 1,474 drawn, 672 lost</em></div><div class="val"><b>+21.1</b> ± 6.6</div></div>
+<figcaption>Elo difference with its 95% interval. Right of the centre line, Bobby scored more.</figcaption></figure>
+<div class="scroll"><table><thead><tr><th>Time control</th><th>Against</th><th class="n">Games</th><th class="n">Won</th><th class="n">Drawn</th><th class="n">Lost</th><th class="n">Score</th><th class="n">Elo, 95%</th><th class="n">Superiority</th></tr></thead><tbody>
+<tr><td class="m"><b>1+0.01 in nodes</b></td><td>Stockfish dev</td><td class="n">3,000</td><td class="n">854</td><td class="n">1,474</td><td class="n">672</td><td class="n">53.0%</td><td class="n"><b>+21.1</b> ± 6.6</td><td class="n">&gt;99.9%</td></tr>
+</tbody></table></div>
+<!-- benchmarks:end -->
+      <p class="note">In nodes: both clocks count 1,000 nodes as a millisecond, so nothing else on the computer disturbs the games. Openings come in pairs with colours reversed, from a set kept for these matches alone. The gain belongs to short games and shrinks as they get longer. <a href="https://github.com/__OWNER__/Bobby/blob/main/BENCHMARKS.md">Conditions and limits</a></p>
+    </div>
+  </div>
+</section>
+
+<section class="s paper" id="research">
+  <div class="in">
+    <div class="top rise">
+      <p class="tag"><b>04</b>Research</p>
+      <div>
+        <h2>Every experiment is on the record, including the ones that failed.</h2>
+        <p class="sub">Each row links to its data file: settings, commits, results and the reasoning before the first game was played. One command picks the work up again.</p>
+      </div>
+    </div>
+    <div class="body rise">
+      <!-- research:start -->
+<div class="scroll"><table class="log"><thead><tr><th>Experiment</th><th>Question</th><th>Conditions</th><th class="n">Games</th><th class="n">Result</th><th class="n">Outcome</th></tr></thead><tbody>
+<tr><td class="m"><a href="https://github.com/__OWNER__/Bobby/blob/main/research/experiments/SANITY-mirror.json">SANITY</a></td><td><b>Do builds from two compilers play identical games at fixed nodes?</b></td><td class="m">8,000 nodes</td><td class="n">60</td><td class="n">0.0 ± 0.0 Elo</td><td class="n">measured</td></tr>
+<tr><td class="m"><a href="https://github.com/__OWNER__/Bobby/blob/main/research/tuning/T1.json">T1</a></td><td><b>65 constants together with SPSA</b></td><td class="m">12,000 nodes</td><td class="n">1,866</td><td class="n">too short to tell</td><td class="n">stopped</td></tr>
+<tr><td class="m"><a href="https://github.com/__OWNER__/Bobby/blob/main/research/experiments/R1-regret.json">R1</a></td><td><b>Does scoring moves with a deep search need fewer nodes than playing games?</b></td><td class="m"></td><td class="n"></td><td class="n">no more precise</td><td class="n">dropped</td></tr>
+<tr><td class="m"><a href="https://github.com/__OWNER__/Bobby/blob/main/research/experiments/H1-history.json">H1</a></td><td><b>Do seven behaviours that upstream gave up for long games help short searches as a block?</b></td><td class="m">12,000 nodes</td><td class="n">400</td><td class="n">−3.5 ± 20.4 Elo</td><td class="n">undecided</td></tr>
+<tr><td class="m"><a href="https://github.com/__OWNER__/Bobby/blob/main/research/tuning/S1.json">S1</a></td><td><b>Which of 28 constants want another value when a search has only 12,000 nodes?</b></td><td class="m">12,000 nodes</td><td class="n">4,476</td><td class="n">1 of 28 gain, 2 lose</td><td class="n">measured</td></tr>
+<tr><td class="m"><a href="https://github.com/__OWNER__/Bobby/blob/main/research/tuning/S2.json">S2</a></td><td><b>Which of 44 changes, time management included, help at 1+0.01?</b></td><td class="m">1+0.01 in nodes</td><td class="n">1,116</td><td class="n">2 of 44 gain, 1 lose</td><td class="n">measured</td></tr>
+<tr><td class="m"><a href="https://github.com/__OWNER__/Bobby/blob/main/research/tuning/S3.json">S3</a></td><td><b>Which of 12 tunes for long games should be taken back at 1+0.01, and which of 36 other changes help?</b></td><td class="m">1+0.01 in nodes</td><td class="n">402</td><td class="n">3 of 48 gain, 3 lose</td><td class="n">measured</td></tr>
+<tr><td class="m"><a href="https://github.com/__OWNER__/Bobby/blob/main/research/tuning/L1.json">L1</a></td><td><b>Do upstream&#x27;s constants from before its tunes for long games suit 1+0.01 better?</b></td><td class="m">1+0.01 in nodes</td><td class="n">200</td><td class="n">both together −49 ± 37 Elo</td><td class="n">dropped</td></tr>
+<tr><td class="m"><a href="https://github.com/__OWNER__/Bobby/blob/main/research/experiments/H2-prior.json">H2</a></td><td><b>Move ordering tables that start with experience</b></td><td class="m"></td><td class="n"></td><td class="n">−10% nodes for two moves, then nothing</td><td class="n">dropped</td></tr>
+<tr><td class="m"><a href="https://github.com/__OWNER__/Bobby/blob/main/research/tuning/T2.json">T2</a></td><td><b>How much more time per move is worth spending at 1+0.01?</b></td><td class="m">1+0.01 in nodes</td><td class="n">238</td><td class="n">8 directions</td><td class="n">measured</td></tr>
+<tr><td class="m"><a href="https://github.com/__OWNER__/Bobby/blob/main/research/tuning/J1.json">J1</a></td><td><b>Search and time management at 1+0.01, 44 directions together</b></td><td class="m">1+0.01 in nodes</td><td class="n">572</td><td class="n">the model did not predict new games</td><td class="n">dropped</td></tr>
+<tr><td class="m"><a href="https://github.com/__OWNER__/Bobby/blob/main/research/tuning/K1.json">K1</a></td><td><b>Do the best supported changes hold as blocks: more time per move, a later time limit, and eight search constants?</b></td><td class="m">1+0.01 in nodes</td><td class="n">482</td><td class="n">2.5 times the time per move: about +23 Elo</td><td class="n">kept</td></tr>
+<tr><td class="m"><a href="https://github.com/__OWNER__/Bobby/blob/main/research/tuning/K2.json">K2</a></td><td><b>Twice the time per move, a later limit, and six search changes, each with an effect of its own</b></td><td class="m">1+0.01 in nodes</td><td class="n">1,048</td><td class="n">twice the time per move: +25 ± 11 Elo</td><td class="n">kept</td></tr>
+<tr><td class="m"><a href="https://github.com/__OWNER__/Bobby/blob/main/research/experiments/H3-warm-start.json">H3</a></td><td><b>Starting the iterations where the last search left off</b></td><td class="m"></td><td class="n"></td><td class="n">no extra depth</td><td class="n">dropped</td></tr>
+<tr><td class="m"><a href="https://github.com/__OWNER__/Bobby/blob/main/research/tuning/K3.json">K3</a></td><td><b>A time plan with measured lag, twice the time for very short moves, and four search changes</b></td><td class="m">1+0.01 in nodes</td><td class="n">466</td><td class="n">1 of 6 gain, 0 lose</td><td class="n">measured</td></tr>
+<tr><td class="m"><a href="https://github.com/__OWNER__/Bobby/blob/main/research/experiments/V1-ultrabullet.json">V1</a></td><td><b>Bobby 0.1.0 against its upstream version at 1+0.01</b></td><td class="m">1+0.01 in nodes</td><td class="n">3,000</td><td class="n">+21.1 ± 6.6 Elo</td><td class="n">measured</td></tr>
+</tbody></table></div>
+<!-- research:end -->
+    </div>
+    <div class="pair rise">
+      <p class="tag">Targets</p>
+      <div>
+<!-- targets:start -->
+<ol class="ladder"><li><b>+5</b>open</li><li><b>+10</b>open</li><li><b>+25</b>open</li><li><b>+50</b>open</li><li><b>+100</b>open</li></ol>
+<!-- targets:end -->
+        <p class="note">Elo above Stockfish at 10+0.1 on one thread. A target is met when the whole 95% interval of a match lies above it.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="s" id="changelog">
+  <div class="in">
+    <div class="top rise">
+      <p class="tag"><b>05</b>Changelog</p>
+      <div><h2>Releases</h2></div>
+    </div>
+    <div class="body rise">
+      <article class="rel">
+        <p class="when"><b>0.1.0</b>21 December 2026</p>
+        <div>
+          <h3>First release, experimental</h3>
+          <ul>
+            <li>A time plan for short games that follows the measured lag of the clock</li>
+            <li>148 search constants that can take a second value in small searches, and the first one that does</li>
+            <li>The option Adaptive Search, which switches both off and gives back Stockfish</li>
+            <li>A lab for experiments, with the record of everything tried so far</li>
+            <li>Based on Stockfish 358d1948 of the same day</li>
+          </ul>
+          <p class="note"><a href="https://github.com/__OWNER__/Bobby/blob/main/CHANGELOG.md">Full changelog</a></p>
+        </div>
+      </article>
+    </div>
+    <div class="pair rise" id="download">
+      <p class="tag">Downloads</p>
+      <div class="scroll">
+        <table class="files">
+          <thead><tr><th>System</th><th>Processor</th><th>File</th></tr></thead>
+          <tbody>
+            <tr><td><b>Windows</b></td><td>AMD Zen 4, Intel Ice Lake and newer</td><td class="m"><a href="https://github.com/__OWNER__/Bobby/releases/download/v0.1.0/bobby-0.1.0-windows-x86-64-avx512icl.zip">windows-x86-64-avx512icl.zip</a></td></tr>
+            <tr><td></td><td>AVX2: most since 2013</td><td class="m"><a href="https://github.com/__OWNER__/Bobby/releases/download/v0.1.0/bobby-0.1.0-windows-x86-64-avx2.zip">windows-x86-64-avx2.zip</a></td></tr>
+            <tr><td></td><td>Any 64-bit Intel or AMD</td><td class="m"><a href="https://github.com/__OWNER__/Bobby/releases/download/v0.1.0/bobby-0.1.0-windows-x86-64.zip">windows-x86-64.zip</a></td></tr>
+            <tr><td><b>Linux</b></td><td>AMD Zen 4, Intel Ice Lake and newer</td><td class="m"><a href="https://github.com/__OWNER__/Bobby/releases/download/v0.1.0/bobby-0.1.0-linux-x86-64-avx512icl.tar.gz">linux-x86-64-avx512icl.tar.gz</a></td></tr>
+            <tr><td></td><td>AVX2: most since 2013</td><td class="m"><a href="https://github.com/__OWNER__/Bobby/releases/download/v0.1.0/bobby-0.1.0-linux-x86-64-avx2.tar.gz">linux-x86-64-avx2.tar.gz</a></td></tr>
+            <tr><td></td><td>Any 64-bit Intel or AMD</td><td class="m"><a href="https://github.com/__OWNER__/Bobby/releases/download/v0.1.0/bobby-0.1.0-linux-x86-64.tar.gz">linux-x86-64.tar.gz</a></td></tr>
+            <tr><td></td><td>ARM with dot product: Raspberry Pi 5, servers</td><td class="m"><a href="https://github.com/__OWNER__/Bobby/releases/download/v0.1.0/bobby-0.1.0-linux-arm64-dotprod.tar.gz">linux-arm64-dotprod.tar.gz</a></td></tr>
+            <tr><td></td><td>Any 64-bit ARM</td><td class="m"><a href="https://github.com/__OWNER__/Bobby/releases/download/v0.1.0/bobby-0.1.0-linux-arm64.tar.gz">linux-arm64.tar.gz</a></td></tr>
+            <tr><td><b>macOS</b></td><td>Apple M1 and newer</td><td class="m"><a href="https://github.com/__OWNER__/Bobby/releases/download/v0.1.0/bobby-0.1.0-macos-apple-silicon.tar.gz">macos-apple-silicon.tar.gz</a></td></tr>
+            <tr><td><b>Source</b></td><td>With the network, ready to build</td><td class="m"><a href="https://github.com/__OWNER__/Bobby/releases/download/v0.1.0/bobby-0.1.0-source.tar.gz">source.tar.gz</a></td></tr>
+            <tr><td><b>Checksums</b></td><td>SHA-256 of every file above</td><td class="m"><a href="https://github.com/__OWNER__/Bobby/releases/download/v0.1.0/SHA256SUMS">SHA256SUMS</a></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <div class="pair rise">
+      <p class="tag">Install script</p>
+      <div class="scroll">
+        <table class="files">
+          <tbody>
+            <tr><td><b>Windows</b></td><td class="m">irm https://__OWNER_LC__.github.io/Bobby/install.ps1 | iex</td></tr>
+            <tr><td><b>Linux, macOS</b></td><td class="m">curl -fsSL https://__OWNER_LC__.github.io/Bobby/install.sh | sh</td></tr>
+          </tbody>
+        </table>
+        <p class="note">Both download the build for your processor, compare its checksum and copy it to your user folder. Nothing needs administrator rights.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="end">
+  <pre aria-hidden="true" data-mark></pre>
+  <h2>Your move.</h2>
+  <div class="get">
+    <a class="solid" href="#download" data-download data-download-label>Download Bobby</a>
+    <a class="ghost" href="https://github.com/__OWNER__/Bobby">Read the source</a>
+  </div>
+</div>
+
+</main>
+
+<footer class="foot">
+  <div>
+    <img src="assets/logo.svg" alt="Bobby" width="83" height="21">
+    <p>Free software under the GNU GPL, version 3. Bobby is derived from Stockfish and is not affiliated with or endorsed by the Stockfish project.</p>
+  </div>
+  <nav aria-label="Footer"><a href="https://github.com/__OWNER__/Bobby">Source</a><a href="https://github.com/__OWNER__/Bobby/releases">Releases</a><a href="https://github.com/__OWNER__/Bobby/blob/main/Copying.txt">License</a><a href="https://stockfishchess.org">Stockfish</a></nav>
+</footer>
+
+<script src="assets/knight.js" defer></script>
+<script src="assets/hero.js" defer></script>
+<script src="assets/site.js" defer></script>
+</body>
+</html>
