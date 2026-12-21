@@ -1,0 +1,113 @@
+#!/usr/bin/env python3
+"""Stress test for the adaptive parameters. Needs an engine built with -DBOBBY_TUNE.
+
+    python tests/stress.py path/to/engine [--seconds 60] [--jobs 2] [--seed 1]
+
+Every round sets all parameters to random values inside their ranges and searches random positions
+with random limits, threads and MultiPV. Moves have to be legal and the engine must not stop. Use a
+build with sanitizers to catch undefined behaviour as well:
+
+    make -C src build ARCH=x86-64-avx2 debug=yes sanitize="address undefined" CXXFLAGS=-DBOBBY_TUNE
+"""
+import argparse
+import random
+import re
+import sys
+import time
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from bobby import Engine, START  # noqa: E402
+
+POSITIONS = [
+    START,
+    "r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1",
+    "8/2p5/3p4/KP5r/1R3p1k/8/4P1P1/8 w - - 0 1",
+    "r3k2r/Pppp1ppp/1b3nbN/nP6/BBP1P3/q4N2/Pp1P2PP/R2Q1RK1 w kq - 0 1",
+    "rnbq1k1r/pp1Pbppp/2p5/8/2B5/8/PPP1NnPP/RNBQK2R w KQ - 1 8",
+    "8/8/8/8/5kp1/P7/8/1K1N4 w - - 0 1",                      # few pieces
+    "8/8/8/5N2/8/p7/8/2NK3k w - - 0 1",                       # two knights against a pawn
+    "8/3k4/8/8/8/4B3/4KB2/2B5 w - - 0 1",                     # winning material, no pawns
+    "7k/7P/6K1/8/3B4/8/8/8 b - - 0 1",                        # stalemate
+    "6k1/3b3r/1p1p4/p1n2p2/1PPNpP1q/P3Q1p1/1R1RB1P1/5K2 b - - 0 1",
+    "8/8/1p1r1k2/p1pPN1p1/P3KnP1/1P6/8/3R4 b - - 0 1",        # zugzwang
+    "5rk1/q6p/2p3bR/1pPp1rP1/1P1Pp3/P3B1Q1/1K3P2/R7 w - - 93 90",  # close to the fifty-move rule
+    "4rrk1/1p1nq3/p7/2p1P1pp/3P2bp/3Q1Bn1/PPPB4/1K2R1NR w - - 40 21",
+    "r1bq1rk1/ppp1nppp/4n3/3p3Q/3P4/1BP1B3/PP1N2PP/R4RK1 w - - 1 16",
+]
+
+
+def options(engine: Engine) -> dict[str, tuple[int, int]]:
+    engine.send("uci")
+    found = {}
+    for line in engine.until("uciok"):
+        m = re.match(r"option name (shallow_\w+|ShallowEnd|DeepStart) type spin default -?\d+ min (-?\d+) max (-?\d+)", line)
+        if m:
+            found[m[1]] = int(m[2]), int(m[3])
+    return found
+
+
+def legal_moves(engine: Engine) -> list[str]:
+    engine.send("go perft 1")
+    return [m[1] for m in (re.match(r"([a-h][1-8][a-h][1-8][qrbn]?): 1$", x) for x in engine.until("Nodes searched")) if m]
+
+
+def worker(path: str, seed: int, until: float) -> tuple[int, int]:
+    rng = random.Random(seed)
+    engine = Engine(path)
+    ranges = options(engine)
+    assert ranges, "this engine has no tuning options, build it with -DBOBBY_TUNE"
+    rounds = searches = 0
+    while time.monotonic() < until:
+        rounds += 1
+        extreme = rng.random() < 0.5
+        values = {n: rng.choice((lo, hi)) if extreme else rng.randint(lo, hi) for n, (lo, hi) in ranges.items()}
+        if values["ShallowEnd"] >= values["DeepStart"]:
+            values["ShallowEnd"], values["DeepStart"] = 16 * 256, 21 * 256
+        for n, v in values.items():
+            engine.send(f"setoption name {n} value {v}")
+        engine.send(f"setoption name Threads value {rng.choice((1, 1, 1, 3))}",
+                    f"setoption name MultiPV value {rng.choice((1, 1, 1, 4))}",
+                    f"setoption name Hash value {rng.choice((1, 4, 16))}", "ucinewgame")
+        for _ in range(4):
+            position = f"position fen {rng.choice(POSITIONS)}"
+            moves: list[str] = []
+            for _ in range(rng.choice((0, 2, 9))):  # wander away from the known position
+                engine.send(position + (" moves " + " ".join(moves) if moves else ""))
+                legal = legal_moves(engine)
+                if not legal:
+                    break
+                moves.append(rng.choice(legal))
+            engine.send(position + (" moves " + " ".join(moves) if moves else ""))
+            legal = legal_moves(engine)
+            clock = rng.choice((1, 20, 200))
+            engine.send("go " + rng.choice((f"nodes {rng.choice((1, 50, 2000, 20000))}", f"depth {rng.randint(1, 20)} nodes 50000",
+                                            f"wtime {clock} btime {clock} winc 2 binc 2", f"movetime {rng.choice((1, 40))}")))
+            try:
+                best = engine.until("bestmove", 60)  # all limits above end within a second or two
+            except AssertionError as e:
+                raise AssertionError(f"seed {seed}, round {rounds}: {e}\n{position} moves {' '.join(moves)}\n{values}") from None
+            assert not any("runtime error" in x for x in best), "\n".join(best[-5:])
+            move = best[-1].split()[1]
+            assert (move in legal) if legal else move == "(none)", (position, moves, best[-1], values)
+            searches += 1
+    engine.close()
+    return rounds, searches
+
+
+def main() -> None:
+    p = argparse.ArgumentParser(description="Search with random adaptive parameters")
+    p.add_argument("engine")
+    p.add_argument("--seconds", type=float, default=60)
+    p.add_argument("--jobs", type=int, default=2)
+    p.add_argument("--seed", type=int, default=1)
+    a = p.parse_args()
+    until = time.monotonic() + a.seconds
+    with ThreadPoolExecutor(a.jobs) as pool:
+        done = list(pool.map(lambda i: worker(str(Path(a.engine).resolve()), a.seed + i, until), range(a.jobs)))
+    print(f"passed: {sum(d[0] for d in done)} random parameter sets, {sum(d[1] for d in done)} searches")
+
+
+if __name__ == "__main__":
+    main()
