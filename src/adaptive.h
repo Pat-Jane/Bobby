@@ -317,6 +317,8 @@ struct Values {
 // Factors for the planned and the longest time of a move, given its plan in milliseconds and the
 // share of them to apply
 struct Budget {
+    double weight = 0.0;  // how far the values for short games apply
+
 #define X(name, shallow, deep, min, max) double name = 1.0;
     ADAPTIVE_BUDGET(X)
 #undef X
@@ -324,14 +326,13 @@ struct Budget {
     Budget(double plannedMs, double share) {
         if (plannedMs >= DeepMs)
             return;
-        [[maybe_unused]] const double w =
-          std::clamp(share, 0.0, 1.0)
-          * std::min(std::log(DeepMs / std::max(plannedMs, 1.0)) / std::log(DeepMs / ShallowMs),
-                     1.0);
+        weight = std::clamp(share, 0.0, 1.0)
+               * std::min(
+                   std::log(DeepMs / std::max(plannedMs, 1.0)) / std::log(DeepMs / ShallowMs), 1.0);
 #ifdef BOBBY_TUNE
-    #define X(name, shallow, deep, min, max) name += w * (shallow_##name - deep) / deep;
+    #define X(name, shallow, deep, min, max) name += weight * (shallow_##name - deep) / deep;
 #else
-    #define X(name, shallow, deep, min, max) name += w * (shallow - deep) / deep;
+    #define X(name, shallow, deep, min, max) name += weight * (shallow - deep) / deep;
 #endif
         ADAPTIVE_BUDGET(X)
 #undef X

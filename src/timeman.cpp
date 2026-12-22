@@ -187,6 +187,23 @@ void TimeManagement::init(Search::LimitsType& limits,
         maxScale = 1.3 + 0.11 * mtg;
     }
 
+    // Bobby: with very little time per move, spend it earlier. The later moves then live on the
+    // increment, so this needs one. The plan can be zero or less when the clock is nearly empty.
+    double slowDown = 0.9;
+
+    if (adaptive)
+    {
+        const double planned   = std::max(optScale * timeLeft / scaleFactor, 1.0);
+        const double increment = double(limits.inc[us]) / scaleFactor;
+
+        const Adaptive::Budget budget(planned, 2 * increment / planned);
+        optScale *= budget.tmOptimum;
+        maxScale *= budget.tmMaximum;
+
+        // Whoever spends the time early is behind on the clock, and must not slow down for that
+        slowDown *= 1 - budget.weight;
+    }
+
     // Decrease time usage if behind in time.
     // This is skipped in two cases:
     // - if the nodestime option is used we can't calculate the opponent nodes budget in a deterministic way.
@@ -198,19 +215,7 @@ void TimeManagement::init(Search::LimitsType& limits,
     {
         double timeAdvantage =
           (limits.time[us] - limits.time[~us]) / (1.0 + limits.time[us] + limits.time[~us]);
-        optScale *= 1 + 0.9 * std::min(timeAdvantage, 0.0);
-    }
-
-    // Bobby: with very little time per move, spend it earlier. The later moves then live on the
-    // increment, so this needs one. The plan can be zero or less when the clock is nearly empty.
-    if (adaptive)
-    {
-        const double planned   = std::max(optScale * timeLeft / scaleFactor, 1.0);
-        const double increment = double(limits.inc[us]) / scaleFactor;
-
-        const Adaptive::Budget budget(planned, 2 * increment / planned);
-        optScale *= budget.tmOptimum;
-        maxScale *= budget.tmMaximum;
+        optScale *= 1 + slowDown * std::min(timeAdvantage, 0.0);
     }
 
     double hardLimit = 0.8097 * limits.time[us] - moveOverhead;
