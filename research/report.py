@@ -39,17 +39,24 @@ def load() -> list[dict]:
         if t.get("kind") == "worth" and len(t["results"]) < t["pairs"]:
             continue  # still running
         if t.get("title"):
-            pairs = len(t["results"]) if "results" in t else t["k"]
+            pairs = t["pairs"] if t.get("kind") == "odds" else len(t["results"]) if "results" in t else t["k"]
             out.append({"id": t["id"], "kind": t.get("kind", "spsa"), "title": t["title"], "file": f"tuning/{p.name}",
-                        "limit": t.get("clock") or f"nodes={t['nodes']}", "node_clock": bool(t.get("clock")),
+                        "limit": odds_text(t) if t.get("kind") == "odds" else t.get("clock") or f"nodes={t['nodes']}",
+                        "node_clock": bool(t.get("clock") or t.get("limits")),
                         "games": 2 * pairs,
                         "decision": "completed", "created": t["created"], "verdict": t.get("verdict"),
                         "result_text": t.get("result_text") or run_text(t)})
     return sorted(out, key=lambda x: (x["created"], x["id"]))
 
 
+def odds_text(t: dict) -> str:
+    return " against ".join("fixed times" if x.startswith("as:") else x for x in t["limits"])
+
+
 def run_text(t: dict) -> str:
     import spsa
+    if t.get("kind") == "odds":
+        return f"{signed(t['elo'])} \u00b1 {t['ci95']:.1f} Elo" + ("" if "as:" in "".join(t["limits"]) else f", expected {signed(t['predicted'])}")
     if t.get("kind") == "surface":
         return f"{len(t['space'])} directions"
     if t.get("kind") == "worth":
@@ -84,6 +91,8 @@ def condition(x: dict) -> str:
     limit = x["limit"]
     if limit.startswith("nodes="):
         return grouped(int(limit[6:])) + " nodes"
+    if x.get("nodes_per_ms"):
+        return f"{limit}, {x['nodes_per_ms']} nodes per ms"
     return limit + (" in nodes" if x.get("node_clock") else " real clock")
 
 

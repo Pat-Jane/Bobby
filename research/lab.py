@@ -662,7 +662,8 @@ def new_experiment(a: argparse.Namespace, kind: str) -> dict:
             "candidate": engine_info(a.candidate), "reference": engine_info(a.reference),
             "options_candidate": dict(o.split("=", 1) for o in a.opt), "options_reference": dict(o.split("=", 1) for o in a.opt_ref),
             "limit": f"nodes={a.nodes}" if a.nodes else a.tc, "node_clock": a.node_clock,
-            **({"both_clocks": True} if a.both_clocks else {}), "threads": a.threads, "hash": a.hash,
+            **({"both_clocks": True} if a.both_clocks else {}), **({"nodes_per_ms": a.per_ms} if a.per_ms else {}),
+            "threads": a.threads, "hash": a.hash,
             "book": a.book, "opening_offset": a.offset, "variant": a.variant,
             **({"bounds": [a.elo0, a.elo1], "alpha": 0.05, "beta": 0.05} if kind == "sprt" else {}),
             "max_games": a.games, "chunk": a.chunk, "concurrency": a.concurrency, "hardware": hardware(),
@@ -702,6 +703,8 @@ def main() -> None:
         m.add_argument("--nodes", type=int, help="fixed nodes per move instead of a clock")
         m.add_argument("--node-clock", action="store_true", help="count the clock in nodes, 1000 per millisecond, "
                                                                  "so that a busy PC does not matter")
+        m.add_argument("--per-ms", type=int, help="nodes per millisecond of that clock; with 100, 10+0.1 is as short as "
+                                                  "1+0.01, and the engines still plan as for 10+0.1")
         m.add_argument("--both-clocks", action="store_true", help="also tell each engine the clock of the other one, as on a "
                                                                   "real clock; needs builds with research/patches/both-clocks.patch")
         m.add_argument("--games", type=int, default=40000 if kind == "sprt" else 2000)

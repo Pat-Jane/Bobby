@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""What is more time worth at each stage of the game?
+"""What is more time worth at each stage of the game, and at each score?
 
 A time plan has to know. If a doubling of the time is worth the same for every move, the best plan
 spends in proportion to the chance that the game is still going on. If early moves are worth more,
@@ -11,7 +11,11 @@ stage of the game a coin decides which side gets more nodes, by the square root 
 other side gets fewer by the same factor. Both colours are played with the same choice. All pairs
 inform all stages, so the price does not grow with their number.
 
+With --by score the classes are not stages but the distance from an even score, in centipawns. Every
+engine goes by the score of its own last search, as its time management could.
+
     python research/worth.py run W1 --engine sf-dev --nodes 20000 --pairs 4000
+    python research/worth.py run W2 --engine sf-dev --nodes 20000 --pairs 4000 --by score
     python research/worth.py show W1
 
 Progress is saved, and the same command continues an interrupted run.
@@ -28,11 +32,12 @@ import time
 import lab
 import spsa
 
-STAGES = (1, 11, 21, 31, 41, 56)  # first move of each stage, counted from the end of the opening
+CLASSES = {"move": (1, 11, 21, 31, 41, 56),  # first move of each stage, counted from the end of the opening
+           "score": (0, 25, 60, 100, 150, 250)}  # smallest distance from an even score, in centipawns
 
 
-def stage(move: int, starts: list[int]) -> int:
-    return sum(move >= s for s in starts) - 1
+def stage(x: int, starts: list[int]) -> int:
+    return sum(x >= s for s in starts) - 1
 
 
 def run(a: argparse.Namespace) -> None:
@@ -43,7 +48,7 @@ def run(a: argparse.Namespace) -> None:
         t["pairs"] = max(t["pairs"], a.pairs)
     else:
         t = {"id": a.id, "kind": "worth", "title": a.title, "engine": lab.engine_info(a.engine), "nodes": a.nodes,
-             "ratio": a.ratio, "stages": list(STAGES), "pairs": a.pairs, "book": "screen", "opening_offset": a.offset,
+             "ratio": a.ratio, "by": a.by, "stages": list(CLASSES[a.by]), "pairs": a.pairs, "book": "screen", "opening_offset": a.offset,
              "created": lab.now(), "hardware": lab.hardware(), "results": []}
     lines = lab.opening_file(t["book"])[0].read_text(encoding="utf-8").splitlines()
     up = math.sqrt(t["ratio"])
@@ -62,17 +67,26 @@ def run(a: argparse.Namespace) -> None:
                     return
                 mask = random.Random(f"{t['id']}-{k}").getrandbits(len(t["stages"]))
 
+                seen: list[str] = []  # the class of every move in the game, by score
+
                 def nodes(engine: spsa.Engine, move: int) -> int:
-                    more = (mask >> stage(move, t["stages"]) & 1) == (engine is first)
+                    x = move
+                    if t.get("by") == "score":
+                        x = -1 if engine.score is None else abs(engine.score)
+                        seen.append("-" if x < 0 else str(stage(x, t["stages"])))
+                        if x < 0:  # the first move, nothing to go by
+                            return t["nodes"]
+                    more = (mask >> stage(x, t["stages"]) & 1) == (engine is first)
                     return round(t["nodes"] * (up if more else 1 / up))
 
                 fen = lines[(t["opening_offset"] + k) % len(lines)]
                 score, lengths = 0.0, []
                 for flip in (False, True):
                     moves: list[str] = []
+                    seen.clear()
                     s = spsa.play_game(*((second, first) if flip else (first, second)), fen, nodes, moves)
                     score += 1 - s if flip else s
-                    lengths.append(len(moves))
+                    lengths.append("".join(seen) if seen else len(moves))
                 with lock:
                     t["results"].append([mask, round(2 * score), *lengths])
         except Exception as e:  # noqa: BLE001 - reported by the main thread
@@ -117,7 +131,10 @@ def worth(t: dict) -> list[dict]:
         end = starts[i + 1] if i + 1 < len(starts) else 10_000
         gain = sum((1 if m >> i & 1 else -1) * (q / 4 - 0.5) for m, q, *_ in r) / n / doublings
         error = 1.96 * math.sqrt(var / n) / doublings
-        played = sum(max(0, min(l / 2, end - 1) - start + 1) for _, _, *ls in r for l in ls) / (2 * n)
+        if t.get("by") == "score":
+            played = sum(l.count(str(i)) for _, _, *ls in r for l in ls) / (4 * n)
+        else:
+            played = sum(max(0, min(l / 2, end - 1) - start + 1) for _, _, *ls in r for l in ls) / (2 * n)
         out.append({"from": start, "to": end - 1, "gain": 100 * gain, "error": 100 * error, "played": played,
                     "each": 100 * gain / max(played, 1e-9), "each_error": 100 * error / max(played, 1e-9)})
     return out
@@ -126,7 +143,7 @@ def worth(t: dict) -> list[dict]:
 def show(t: dict) -> None:
     rows = worth(t)
     print(f"{t['id']}: {len(t['results'])} pairs of games at {t['nodes']} nodes per move, {t['ratio']:g} times as many for one side")
-    print(" moves    doubling them gains   played  gain per move, in % of a point")
+    print(f" {'score' if t.get('by') == 'score' else 'moves':8s} doubling them gains   played  gain per move, in % of a point")
     for w in rows:
         name = f"{w['from']}-{w['to']}" if w["to"] < 9000 else f"{w['from']}-"
         print(f" {name:8s} {w['gain']:+6.2f} +/- {w['error']:.2f}% {w['played']:10.1f} {w['each']:10.3f} +/- {w['each_error']:.3f}")
@@ -143,6 +160,7 @@ def main() -> None:
     r.add_argument("--engine", default="sf-dev")
     r.add_argument("--nodes", type=int, default=20000)
     r.add_argument("--ratio", type=float, default=3.0, help="nodes of the favoured side divided by those of the other")
+    r.add_argument("--by", default="move", choices=list(CLASSES), help="what the classes of moves are")
     r.add_argument("--pairs", type=int, default=4000)
     r.add_argument("--offset", type=int, default=340_000, help="first opening of the screen book to use")
     r.add_argument("--workers", type=int, default=5)

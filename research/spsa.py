@@ -45,6 +45,7 @@ class Engine:
                                   bufsize=1 << 16, encoding="utf-8", **lab.IDLE_PRIORITY)
         self.state: dict[str, str] = {}
         self.last = ""  # the last info line with a score, bounds included
+        self.score: int | None = None  # of its last search in this game, in centipawns
         self.send("uci")
         self.read("uciok")
         self.set({"Hash": hash_mb, "Threads": 1})
@@ -74,6 +75,7 @@ class Engine:
                 self.state[k] = str(v)
 
     def new_game(self) -> None:
+        self.score = None
         self.send("ucinewgame")
         self.send("isready")
         self.read("readyok")
@@ -93,6 +95,7 @@ class Engine:
         if m:
             v = int(m.group(2))
             cp = v if m.group(1) == "cp" else (30000 if v > 0 else -30000)
+        self.score = cp
         return best.split()[1], cp
 
     def close(self) -> None:
@@ -120,27 +123,31 @@ def parse_limit(t: dict) -> int | tuple[int, int]:
 
 
 def limit_text(t: dict) -> str:
-    return f"{t['clock']} at {NODES_PER_MS} nodes per ms" if t.get("clock") else f"{t['nodes']} nodes"
+    return f"{t['clock']} at {t.get('nodes_per_ms', NODES_PER_MS)} nodes per ms" if t.get("clock") else f"{t['nodes']} nodes"
+
+
+def per_ms_field(a: argparse.Namespace) -> dict[str, int]:
+    return {"nodes_per_ms": a.per_ms} if a.per_ms != NODES_PER_MS else {}
 
 
 def new_engine(t: dict) -> Engine:
     e = Engine(t["engine"]["name"])
     if t.get("clock"):
-        e.set({"nodestime": NODES_PER_MS})
+        e.set({"nodestime": t.get("nodes_per_ms", NODES_PER_MS)})
     e.set(t.get("options") or {})
     return e
 
 
 def duel(x: dict, fens: list[str], workers: int) -> dict:
     """Colour-reversed pairs between two engines with a clock counted in nodes, for lab.py."""
-    limit = parse_limit({"clock": x["limit"]})
+    limit, per_ms = parse_limit({"clock": x["limit"]}), x.get("nodes_per_ms", NODES_PER_MS)
     todo, lock, errors = list(enumerate(fens)), threading.Lock(), []
     penta, wld, games, issues = [0] * 5, [0] * 3, [], {}
 
     def worker() -> None:
         sides = [Engine(x[k]["name"], x["hash"]) for k in ("candidate", "reference")]
         for e, k in zip(sides, ("options_candidate", "options_reference")):
-            e.set({"nodestime": NODES_PER_MS, "Threads": x["threads"],
+            e.set({"nodestime": per_ms, "Threads": x["threads"],
                    "UCI_Chess960": "true" if x.get("variant") == "fischerandom" else "false", **(x.get(k) or {})})
         try:
             while True:
@@ -152,7 +159,8 @@ def duel(x: dict, fens: list[str], workers: int) -> dict:
                 for flip in (0, 1):
                     moves: list[str] = []
                     late: list[int] = []
-                    s = play_game(sides[flip], sides[1 - flip], fen, limit, moves, x.get("both_clocks", False), late)
+                    s = play_game(sides[flip], sides[1 - flip], fen, limit, moves, x.get("both_clocks", False), late,
+                                  nodes_per_ms=per_ms)
                     played.append((1 - s if flip else s, flip, moves))
                     for side in late:
                         with lock:
@@ -179,12 +187,14 @@ def duel(x: dict, fens: list[str], workers: int) -> dict:
     return {"penta": penta, "wld": wld, "issues": issues, "games": games}
 
 
-def play_game(first: Engine, second: Engine, fen: str, limit: int | tuple[int, int] | Callable, moves: list[str] | None = None,
-              both_clocks: bool = False, late: list[int] | None = None) -> float:
-    """Play one game and return the score of `first`, who moves first. `moves` receives the game.
-    With `both_clocks` each engine is told what is left on both clocks. A side that has used more of
-    a clock in nodes than it had loses, and `late` receives its number, 0 for `first`. The limit can
-    also be a function of the engine and the number of its move, from 1 on, that returns nodes.
+def play_game(first: Engine, second: Engine, fen: str, limit: int | tuple[int, int] | Callable | list, moves: list[str] | None = None,
+              both_clocks: bool = False, late: list[int] | None = None, times: list[float] | None = None,
+              nodes_per_ms: int = NODES_PER_MS) -> float:
+    """Play one game and return the score of `first`, who moves first. `moves` receives the game, and
+    `times` how long every move took, in ms. With `both_clocks` each engine is told what is left on both
+    clocks. A side that has used more of a clock in nodes than it had loses, and `late` receives its
+    number, 0 for `first`. The limit can also be a function of the engine and the number of its move,
+    from 1 on, that returns nodes, or a list with a limit for each engine.
 
     A game ends by the rules of chess, or earlier by Fishtest's adjudication: a loss after three own
     moves at or below -600, a draw after move 34 when eight consecutive moves by each side stay
@@ -196,21 +206,27 @@ def play_game(first: Engine, second: Engine, fen: str, limit: int | tuple[int, i
     moves = [] if moves is None else moves
     bad = [0, 0]
     quiet = 0
-    clock = {True: float(limit[0]), False: float(limit[0])} if isinstance(limit, tuple) else {}  # True is White
+    limits = limit if isinstance(limit, list) else [limit, limit]
+    clock = [float(x[0]) if isinstance(x, tuple) else math.inf for x in limits]
+    white = 0 if board.white else 1  # the engine that plays White
     while len(moves) < 400:
         side = len(moves) & 1
-        eng = (first, second)[side]
-        now = limit(eng, len(moves) // 2 + 1) if callable(limit) else limit
+        eng, now = (first, second)[side], limits[side]
+        if callable(now):
+            now = now(eng, len(moves) // 2 + 1)
         best, cp = eng.go(f"position fen {fen}" + (" moves " + " ".join(moves) if moves else ""), now,
-                          (clock[True], clock[False]) if both_clocks else None)
-        if clock:
-            used = re.search(r" nodes (\d+)", eng.last)
-            clock[board.white] -= int(used[1]) / NODES_PER_MS if used else 0
-            if clock[board.white] < 0:
+                          (clock[white], clock[1 - white]) if both_clocks else None)
+        nodes = re.search(r" nodes (\d+)", eng.last)
+        used = int(nodes[1]) / nodes_per_ms if nodes else 0
+        if times is not None:
+            times.append(used)
+        if isinstance(now, tuple):
+            clock[side] -= used
+            if clock[side] < 0:
                 if late is not None:
                     late.append(side)
                 return float(side)
-            clock[board.white] += limit[1]
+            clock[side] += now[1]
         if best == "(none)":  # mated or stalemated
             return 0.5 if cp > -30000 else float(side)
         moves.append(best)
@@ -251,10 +267,11 @@ def run(a: argparse.Namespace) -> None:
         for item in filter(None, a.start.split(",")):
             n, v = item.split("=")
             info[n]["value"] = info[n]["start"] = float(v)
-        t = {"id": a.id, "kind": "spsa", "title": a.title, "engine": lab.engine_info(a.engine), "nodes": a.nodes, "clock": a.clock, "pairs": a.pairs, "rate": a.rate,
+        t = {"id": a.id, "kind": "spsa", "title": a.title, "engine": lab.engine_info(a.engine), "nodes": a.nodes, "clock": a.clock, **per_ms_field(a), "pairs": a.pairs, "rate": a.rate,
              "book": "screen", "opening_offset": a.offset, "k": 0, "seconds": 0.0, "created": lab.now(),
              "outcomes": [0] * 5, "hardware": lab.hardware(), "params": {n: info[n] for n in names}}
     lines, limit = lab.opening_file(t["book"])[0].read_text(encoding="utf-8").splitlines(), parse_limit(t)
+    per_ms = t.get("nodes_per_ms", NODES_PER_MS)
     lock, stop, errors = threading.Lock(), threading.Event(), queue.Queue()
     n_total, stable = t["pairs"], 0.1 * t["pairs"]
     started = t["k"]
@@ -281,7 +298,7 @@ def run(a: argparse.Namespace) -> None:
                 plus.set(up)
                 minus.set(down)
                 fen = lines[(t["opening_offset"] + k) % len(lines)]
-                s = play_game(plus, minus, fen, limit) + 1 - play_game(minus, plus, fen, limit)
+                s = play_game(plus, minus, fen, limit, nodes_per_ms=per_ms) + 1 - play_game(minus, plus, fen, limit, nodes_per_ms=per_ms)
                 with lock:
                     t["outcomes"][round(2 * s)] += 1
                     # step = a_k / c_k * (wins - losses), written relative to the final step sizes
@@ -402,10 +419,11 @@ def screen(a: argparse.Namespace) -> None:
         features = read_features(a.features)
         for f in features.values():
             assert set(f) <= set(known), set(f) - set(known)
-        t = {"id": a.id, "kind": "screen", "title": a.title, "engine": lab.engine_info(a.engine), "nodes": a.nodes, "clock": a.clock, "pairs": a.pairs,
+        t = {"id": a.id, "kind": "screen", "title": a.title, "engine": lab.engine_info(a.engine), "nodes": a.nodes, "clock": a.clock, **per_ms_field(a), "pairs": a.pairs,
              "book": "screen", "opening_offset": a.offset, "created": lab.now(), "hardware": lab.hardware(),
              "base": base, "features": features, "results": []}
     lines, limit = lab.opening_file(t["book"])[0].read_text(encoding="utf-8").splitlines(), parse_limit(t)
+    per_ms = t.get("nodes_per_ms", NODES_PER_MS)
     names, base = list(t["features"]), t["base"]
     ranges = {n: p[1:] for n, p in options(t["engine"]["name"]).items()}
     lock, stop, errors = threading.Lock(), threading.Event(), queue.Queue()
@@ -427,7 +445,7 @@ def screen(a: argparse.Namespace) -> None:
                     values = combine(base, [t["features"][n] for i, n in enumerate(names) if on >> i & 1], ranges)
                     engine.set({f"shallow_{n}": v for n, v in values.items()})
                 fen = lines[(t["opening_offset"] + k) % len(lines)]
-                s = play_game(first, second, fen, limit) + 1 - play_game(second, first, fen, limit)
+                s = play_game(first, second, fen, limit, nodes_per_ms=per_ms) + 1 - play_game(second, first, fen, limit, nodes_per_ms=per_ms)
                 with lock:
                     t["results"].append([mask, round(2 * s)])
         except Exception as e:  # noqa: BLE001 - reported by the main thread
@@ -492,6 +510,7 @@ def main() -> None:
     r.add_argument("--engine", default="bobby-tune")
     r.add_argument("--nodes", type=int, default=12000)
     r.add_argument("--clock", default="", help="a time control such as 1+0.01 instead of --nodes")
+    r.add_argument("--per-ms", type=int, default=NODES_PER_MS, help="nodes per ms of the clock; fewer make a miniature")
     r.add_argument("--pairs", type=int, default=15000)
     r.add_argument("--rate", type=float, default=0.0025, help="final step as a fraction of c per point won")
     r.add_argument("--params", default="", help="comma separated; default is every parameter")
@@ -506,6 +525,7 @@ def main() -> None:
     c.add_argument("--engine", default="bobby-tune")
     c.add_argument("--nodes", type=int, default=12000)
     c.add_argument("--clock", default="", help="a time control such as 1+0.01 instead of --nodes")
+    c.add_argument("--per-ms", type=int, default=NODES_PER_MS, help="nodes per ms of the clock; fewer make a miniature")
     c.add_argument("--pairs", type=int, default=6000)
     c.add_argument("--start", default="", help="name=value,... to change the common base")
     c.add_argument("--offset", type=int, default=150_000)

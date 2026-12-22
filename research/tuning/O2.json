@@ -1,0 +1,109 @@
+{
+  "id": "O2",
+  "kind": "odds",
+  "title": "What is it worth to think longer where it is hard?",
+  "engines": [
+    {
+      "name": "sf-dev",
+      "commit": "358d194869",
+      "dirty": "",
+      "source_tree": "",
+      "bench": 2363272,
+      "compiler": "clang",
+      "compiler_version": "clang version 23.1.8 (https://github.com/msys2/MINGW-packages 76c1cbab809b8c8bc3e32456db51b6da69fe1d60)",
+      "arch": "x86-64-avx512icl",
+      "pgo": true,
+      "extra": "",
+      "patch": "",
+      "network": "nn-f12a5c2e781c.nnue",
+      "sha256": "11c4838831ce39c0175fb0e165827a8439f7116450673e45d39d8786b8264b33"
+    },
+    {
+      "name": "sf-dev",
+      "commit": "358d194869",
+      "dirty": "",
+      "source_tree": "",
+      "bench": 2363272,
+      "compiler": "clang",
+      "compiler_version": "clang version 23.1.8 (https://github.com/msys2/MINGW-packages 76c1cbab809b8c8bc3e32456db51b6da69fe1d60)",
+      "arch": "x86-64-avx512icl",
+      "pgo": true,
+      "extra": "",
+      "patch": "",
+      "network": "nn-f12a5c2e781c.nnue",
+      "sha256": "11c4838831ce39c0175fb0e165827a8439f7116450673e45d39d8786b8264b33"
+    }
+  ],
+  "options": [
+    {},
+    {}
+  ],
+  "limits": [
+    "1+0.01",
+    "as:O1"
+  ],
+  "nodes_per_ms": 1000,
+  "both_clocks": false,
+  "hash": 16,
+  "book": "screen",
+  "opening_offset": 346000,
+  "created": "2026-12-22T09:25:36Z",
+  "hardware": {
+    "cpu": "AMD Ryzen 7 7800X3D 8-Core Processor",
+    "logical_cores": 8,
+    "os": "win32"
+  },
+  "pairs": 400,
+  "penta": [
+    2,
+    52,
+    189,
+    138,
+    19
+  ],
+  "wld": [
+    284,
+    164,
+    352
+  ],
+  "late": 0,
+  "elo": 52.51,
+  "ci95": 13.44,
+  "stages": [
+    1,
+    11,
+    21,
+    31,
+    41,
+    56
+  ],
+  "ms": [
+    [
+      26.9,
+      26.138,
+      22.928,
+      19.671,
+      17.132,
+      12.847
+    ],
+    [
+      27.576,
+      26.672,
+      23.787,
+      20.895,
+      17.485,
+      12.658
+    ]
+  ],
+  "doublings": [
+    -0.398,
+    -0.474,
+    -0.521,
+    -0.553,
+    -0.512,
+    -0.458
+  ],
+  "values": "W1",
+  "predicted": -59.39,
+  "conclusion": "Stockfish spends the same time on average as its opponent here, but more of it where the position is hard. That is worth about as much as 30% more time."
+}
