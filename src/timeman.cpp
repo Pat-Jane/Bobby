@@ -156,15 +156,14 @@ void TimeManagement::init(Search::LimitsType& limits,
         {
             originalTimeAdjust = 0.3272 * std::log10(double(timeLeft) / scaleFactor) - 0.4141;
 
-            // Bobby: that takes a larger share of the clock per move, the longer the game is. It
-            // works while increments refill the clock. Without them the late moves would starve,
-            // so the share is then the same for every length.
-            if (adaptive && Adaptive::tmShare)
+            // Bobby: upstream sets 52 times the Move Overhead aside, and late moves live on that
+            // when no increment refills the clock. Bobby plans with all of its time, so it has to
+            // take less of it for each move then.
+            if (adaptive)
             {
                 const double refill =
                   std::min(100.0 * limits.inc[us] / std::max(limits.time[us], TimePoint(1)), 1.0);
-                originalTimeAdjust =
-                  refill * originalTimeAdjust + (1 - refill) * Adaptive::tmShare / 1024.0;
+                originalTimeAdjust *= refill + (1 - refill) * Adaptive::tmShare / 1024.0;
             }
         }
 
