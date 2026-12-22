@@ -24,9 +24,9 @@ Bobby is measured against the Stockfish development version it is built on, and 
 <!-- speed:start -->
 | Engine | Nodes per second, median | Difference |
 | :-- | --: | --: |
-| Bobby | 1,382,311 | +2.5% ± 5.2 |
-| Stockfish 19 | 1,230,549 | −9.5% ± 4.0 |
-| Stockfish dev | 1,349,750 | reference |
+| Bobby | 1.38 million | +2.5% ± 5.2 |
+| Stockfish 19 | 1.23 million | −9.5% ± 4.0 |
+| Stockfish dev | 1.35 million | reference |
 <!-- speed:end -->
 
 Measured on one thread, in processor time and not in real time, so that other programs have little influence. Every engine searches 100,000 nodes from each position of the built-in bench, and the runs alternate between the engines. More nodes per second do not by themselves mean more strength, but fewer would have to be paid for.

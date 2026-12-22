@@ -39,7 +39,8 @@ def load() -> list[dict]:
         if t.get("title"):
             pairs = len(t["results"]) if "results" in t else t["k"]
             out.append({"id": t["id"], "kind": t.get("kind", "spsa"), "title": t["title"], "file": f"tuning/{p.name}",
-                        "limit": f"{t['clock']} in nodes" if t.get("clock") else f"nodes={t['nodes']}", "games": 2 * pairs,
+                        "limit": t.get("clock") or f"nodes={t['nodes']}", "node_clock": bool(t.get("clock")),
+                        "games": 2 * pairs,
                         "decision": "completed", "created": t["created"], "verdict": t.get("verdict"),
                         "result_text": t.get("result_text") or run_text(t)})
     return sorted(out, key=lambda x: (x["created"], x["id"]))
@@ -286,7 +287,7 @@ def speed_md(x: dict) -> str:
     out = ["| Engine | Nodes per second, median | Difference |", "| :-- | --: | --: |"]
     for name, e in x["engines"].items():
         rel = "reference" if name == x["base"] else f"{signed(100 * e['vs_base'], 1)}% \u00b1 {100 * e['ci95']:.1f}"
-        out.append(f"| {NAMES.get(name, name)} | {grouped(e['median_nps'])} | {rel} |")
+        out.append(f"| {NAMES.get(name, name)} | {e['median_nps'] / 1e6:.2f} million | {rel} |")
     return "\n".join(out)
 
 

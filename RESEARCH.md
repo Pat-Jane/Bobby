@@ -22,16 +22,16 @@ This works through [`research/queue.txt`](research/queue.txt) from top to bottom
 | [R1](research/experiments/R1-regret.json) | Does scoring moves with a deep search need fewer nodes than playing games? |  |  | no more precise | dropped |
 | [H1](research/experiments/H1-history.json) | Do seven behaviours that upstream gave up for long games help short searches as a block? | 12,000 nodes | 400 | −3.5 ± 20.4 Elo | undecided |
 | [S1](research/tuning/S1.json) | Which of 28 constants want another value when a search has only 12,000 nodes? | 12,000 nodes | 4,476 | 1 of 28 gain, 2 lose | measured |
-| [S2](research/tuning/S2.json) | Which of 44 changes, time management included, help at 1+0.01? | 1+0.01 in nodes real clock | 1,116 | 2 of 44 gain, 1 lose | measured |
-| [S3](research/tuning/S3.json) | Which of 12 tunes for long games should be taken back at 1+0.01, and which of 36 other changes help? | 1+0.01 in nodes real clock | 402 | 3 of 48 gain, 3 lose | measured |
-| [L1](research/tuning/L1.json) | Do upstream's constants from before its tunes for long games suit 1+0.01 better? | 1+0.01 in nodes real clock | 200 | both together −49 ± 37 Elo | dropped |
+| [S2](research/tuning/S2.json) | Which of 44 changes, time management included, help at 1+0.01? | 1+0.01 in nodes | 1,116 | 2 of 44 gain, 1 lose | measured |
+| [S3](research/tuning/S3.json) | Which of 12 tunes for long games should be taken back at 1+0.01, and which of 36 other changes help? | 1+0.01 in nodes | 402 | 3 of 48 gain, 3 lose | measured |
+| [L1](research/tuning/L1.json) | Do upstream's constants from before its tunes for long games suit 1+0.01 better? | 1+0.01 in nodes | 200 | both together −49 ± 37 Elo | dropped |
 | [H2](research/experiments/H2-prior.json) | Move ordering tables that start with experience |  |  | −10% nodes for two moves, then nothing | dropped |
-| [T2](research/tuning/T2.json) | How much more time per move is worth spending at 1+0.01? | 1+0.01 in nodes real clock | 238 | 8 directions | measured |
-| [J1](research/tuning/J1.json) | Search and time management at 1+0.01, 44 directions together | 1+0.01 in nodes real clock | 572 | the model did not predict new games | dropped |
-| [K1](research/tuning/K1.json) | Do the best supported changes hold as blocks: more time per move, a later time limit, and eight search constants? | 1+0.01 in nodes real clock | 482 | 2.5 times the time per move: about +23 Elo | kept |
-| [K2](research/tuning/K2.json) | Twice the time per move, a later limit, and six search changes, each with an effect of its own | 1+0.01 in nodes real clock | 1,048 | twice the time per move: +25 ± 11 Elo | kept |
+| [T2](research/tuning/T2.json) | How much more time per move is worth spending at 1+0.01? | 1+0.01 in nodes | 238 | 8 directions | measured |
+| [J1](research/tuning/J1.json) | Search and time management at 1+0.01, 44 directions together | 1+0.01 in nodes | 572 | the model did not predict new games | dropped |
+| [K1](research/tuning/K1.json) | Do the best supported changes hold as blocks: more time per move, a later time limit, and eight search constants? | 1+0.01 in nodes | 482 | 2.5 times the time per move: about +23 Elo | kept |
+| [K2](research/tuning/K2.json) | Twice the time per move, a later limit, and six search changes, each with an effect of its own | 1+0.01 in nodes | 1,048 | twice the time per move: +25 ± 11 Elo | kept |
 | [H3](research/experiments/H3-warm-start.json) | Starting the iterations where the last search left off |  |  | no extra depth | dropped |
-| [K3](research/tuning/K3.json) | A time plan with measured lag, twice the time for very short moves, and four search changes | 1+0.01 in nodes real clock | 466 | 1 of 6 gain, 0 lose | measured |
+| [K3](research/tuning/K3.json) | A time plan with measured lag, twice the time for very short moves, and four search changes | 1+0.01 in nodes | 466 | 1 of 6 gain, 0 lose | measured |
 | [V1](research/experiments/V1-ultrabullet.json) | Bobby 0.1.0 against its upstream version at 1+0.01 | 1+0.01 in nodes | 3,000 | +21.1 ± 6.6 Elo | measured |
 | [V3](research/experiments/V3-sf19.json) | Bobby 0.1.0 against Stockfish 19 at 1+0.01 | 1+0.01 in nodes | 1,000 | +34.5 ± 11.9 Elo | measured |
 | [V5](research/experiments/V5-chess960.json) | Bobby 0.1.0 against its upstream version at Chess960 | 1+0.01 in nodes | 400 | +36.6 ± 15.1 Elo | measured |
@@ -100,6 +100,7 @@ Kept here so that nobody has to repeat them without knowing.
 | `spsa.py run`, `show`, `apply` | Tune parameters with SPSA, show them, write them into `src/adaptive.h` |
 | `pgn.py ID` | Write the games of a match with a clock in nodes as PGN |
 | `lineage.py table` | List how upstream's tunes changed each constant |
+| `phases.py ID` | Let an engine judge every position of a match, to see in which part of the game each side gives ground |
 | `clock.py record`, `replay` | Record how engines use their clock, and replay the games with another time plan |
 | `prior.py` | Average the move ordering tables over many games and measure what they save. Needs the engine patch in `research/patches` |
 | `profile.py ENGINE` | Sample where the engine spends its time (Windows) |
