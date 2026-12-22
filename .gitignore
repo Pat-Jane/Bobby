@@ -10,6 +10,7 @@ src/temp_builds
 src/universal/network_dump.inc
 
 # Built binary
+/bobby.exe
 src/bobby
 src/bobby.exe
 src/bobby.js
