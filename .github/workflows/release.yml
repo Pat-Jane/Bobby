@@ -20,6 +20,7 @@ jobs:
     runs-on: ${{ matrix.os }}
     timeout-minutes: 90
     strategy:
+      fail-fast: false
       matrix:
         include:
           - { target: windows-x86-64, os: windows-2022, arch: x86-64, comp: mingw, shell: "msys2 {0}" }
