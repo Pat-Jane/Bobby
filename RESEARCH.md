@@ -40,6 +40,7 @@ This works through [`research/queue.txt`](research/queue.txt) from top to bottom
 | [D1](research/experiments/D1-sudden-death.json) | Bobby's first time plan without an increment, at 2+0 | 2+0 in nodes | 600 | −1.7 ± 14.5 Elo | measured |
 | [D2](research/experiments/D2-share.json) | A fixed share of the clock without an increment, at 60+0 | 60+0 in nodes | 56 | −18.6 ± 40.0 Elo | dropped |
 | [V7](research/experiments/V7-real-clock.json) | Bobby 0.1.0 against its upstream version at 1+0.01 with a real clock | 1+0.01 real clock | 600 | +32.5 ± 15.0 Elo | measured |
+| [V4](research/experiments/V4-threads.json) | Bobby 0.1.0 against its upstream version with two threads | 2+0.02 in nodes | 288 | −20.5 ± 22.7 Elo | flawed, see V9 |
 <!-- experiments:end -->
 
 Each row links to its record: the engines with their source revision and checksum, compiler, hardware, limits, openings, settings and the results by pair of games. Where an experiment tested an expectation, the record states it as it was written before the first game.

@@ -20,9 +20,9 @@ lab match V5-chess960 bobby sf-dev --tc 1+0.01 --node-clock --games 400 --book F
 lab speed bobby sf19 sf-dev --rounds 10 --id SPEED-1 --title "Nodes per second of Bobby 0.1.0, its upstream version and Stockfish 19"
 lab match V2-bullet bobby sf-dev --tc 2+0.02 --node-clock --games 2000 --book holdout --offset 10000 --concurrency 7 --chunk 200 --title "Bobby 0.1.0 against its upstream version at 2+0.02"
 lab match V7-real-clock bobby sf-dev --tc 1+0.01 --games 600 --book holdout --offset 50000 --concurrency 4 --chunk 100 --title "Bobby 0.1.0 against its upstream version at 1+0.01 with a real clock"
-lab match V4-threads bobby sf-dev --tc 2+0.02 --node-clock --threads 2 --games 400 --book holdout --offset 30000 --concurrency 4 --chunk 100 --title "Bobby 0.1.0 against its upstream version with two threads"
-lab match V8-no-increment bobby-bc sf-dev-bc --tc 15+0 --node-clock --both-clocks --games 500 --book holdout --offset 60000 --concurrency 7 --chunk 100 --title "Bobby 0.1.0 against its upstream version at 15+0"
-lab match V6-blitz bobby sf-dev --tc 10+0.1 --node-clock --games 500 --book holdout --offset 40000 --concurrency 7 --chunk 100 --title "Bobby 0.1.0 against its upstream version at 10+0.1"
+lab match V9-threads bobby sf-dev --tc 2+0.02 --node-clock --threads 2 --games 1000 --book holdout --offset 32000 --concurrency 4 --chunk 100 --title "Bobby 0.1.0 against its upstream version with two threads"
+lab match V8-no-increment bobby-bc sf-dev-bc --tc 15+0 --node-clock --both-clocks --games 500 --book holdout --offset 60000 --concurrency 5 --chunk 100 --title "Bobby 0.1.0 against its upstream version at 15+0"
+lab match V6-blitz bobby sf-dev --tc 10+0.1 --node-clock --games 500 --book holdout --offset 40000 --concurrency 5 --chunk 100 --title "Bobby 0.1.0 against its upstream version at 10+0.1"
 
 # --- Next questions ---
 

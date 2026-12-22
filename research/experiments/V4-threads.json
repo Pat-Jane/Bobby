@@ -1,0 +1,81 @@
+{
+  "id": "V4-threads",
+  "kind": "match",
+  "title": "Bobby 0.1.0 against its upstream version with two threads",
+  "status": "stopped",
+  "decision": "stopped",
+  "hypothesis": "",
+  "candidate": {
+    "name": "bobby",
+    "commit": "cd6b8efc5d",
+    "dirty": "",
+    "source_tree": "680d373bd901138b20d7905ac4fb3e7aeec01110",
+    "bench": 2586089,
+    "compiler": "clang",
+    "compiler_version": "clang version 23.1.8 (https://github.com/msys2/MINGW-packages 76c1cbab809b8c8bc3e32456db51b6da69fe1d60)",
+    "arch": "x86-64-avx512icl",
+    "pgo": true,
+    "extra": "",
+    "patch": "",
+    "network": "nn-f12a5c2e781c.nnue",
+    "sha256": "69e3f140303a1e5fbd4271be6b312aa7345f40b582d852596ac7164617f1eb54"
+  },
+  "reference": {
+    "name": "sf-dev",
+    "commit": "358d194869",
+    "dirty": "",
+    "source_tree": "",
+    "bench": 2363272,
+    "compiler": "clang",
+    "compiler_version": "clang version 23.1.8 (https://github.com/msys2/MINGW-packages 76c1cbab809b8c8bc3e32456db51b6da69fe1d60)",
+    "arch": "x86-64-avx512icl",
+    "pgo": true,
+    "extra": "",
+    "patch": "",
+    "network": "nn-f12a5c2e781c.nnue",
+    "sha256": "11c4838831ce39c0175fb0e165827a8439f7116450673e45d39d8786b8264b33"
+  },
+  "options_candidate": {},
+  "options_reference": {},
+  "limit": "2+0.02",
+  "node_clock": true,
+  "threads": 2,
+  "hash": 16,
+  "book": "holdout",
+  "opening_offset": 30000,
+  "variant": "standard",
+  "max_games": 400,
+  "chunk": 100,
+  "concurrency": 4,
+  "hardware": {
+    "cpu": "AMD Ryzen 7 7800X3D 8-Core Processor",
+    "logical_cores": 8,
+    "os": "win32"
+  },
+  "created": "2026-12-22T02:54:32Z",
+  "updated": "2026-12-22T03:05:17Z",
+  "seconds": 645.0,
+  "penta": [
+    5,
+    39,
+    69,
+    30,
+    1
+  ],
+  "wld": [
+    70,
+    87,
+    131
+  ],
+  "issues": {},
+  "result": {
+    "games": 288,
+    "elo": -20.5322,
+    "ci95": 22.6663,
+    "nelo": -36.4857,
+    "nelo_ci95": 40.1268,
+    "los": 0.0374
+  },
+  "verdict": "flawed, see V9",
+  "conclusion": "Stopped after 288 of 400 games because the test itself was at fault. The limit of four counted games, so the match ran eight search threads at idle priority on eight cores that other programs were using as well. When the main thread waits for a core, its helper goes on searching and a clock in nodes goes on running. Measured under these conditions, 5 to 10% of the searches with two threads ran more than 20 ms past a limit of 20 ms, the worst by 301 ms, on a clock of two seconds. With one thread none was more than 0.6 ms late, so the other matches are not affected. The limit now counts cores, a side that runs out of a clock in nodes loses, and V9 repeats the match with new openings and 1,000 games, a length set before its first game."
+}
