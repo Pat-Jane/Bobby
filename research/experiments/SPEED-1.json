@@ -1,0 +1,113 @@
+{
+  "id": "SPEED-1",
+  "kind": "speed",
+  "title": "Nodes per second of Bobby 0.1.0, its upstream version and Stockfish 19",
+  "status": "done",
+  "decision": "completed",
+  "base": "sf-dev",
+  "rounds": 10,
+  "bench": [
+    "16",
+    "1",
+    "100000",
+    "default",
+    "nodes"
+  ],
+  "hardware": {
+    "cpu": "AMD Ryzen 7 7800X3D 8-Core Processor",
+    "logical_cores": 8,
+    "os": "win32"
+  },
+  "engines": {
+    "bobby": {
+      "name": "bobby",
+      "commit": "b1f327063c",
+      "dirty": "",
+      "source_tree": "a85e70936f145ae8ba1afab901ba7259d9bfdd5a",
+      "bench": 2586089,
+      "compiler": "clang",
+      "compiler_version": "clang version 23.1.8 (https://github.com/msys2/MINGW-packages 76c1cbab809b8c8bc3e32456db51b6da69fe1d60)",
+      "arch": "x86-64-avx512icl",
+      "pgo": true,
+      "extra": "",
+      "network": "nn-f12a5c2e781c.nnue",
+      "sha256": "78992ffe33323411e7fed3b592c4510a229b69e0ccab29639017de81ff61ed80",
+      "median_nps": 1382311,
+      "vs_base": 0.02451,
+      "ci95": 0.05242,
+      "runs": [
+        1413417,
+        1364254,
+        1413417,
+        1388400,
+        1376222,
+        1432779,
+        1358349,
+        1419812,
+        1329570,
+        1346689
+      ]
+    },
+    "sf19": {
+      "name": "sf19",
+      "commit": "edb0d9db67",
+      "dirty": "",
+      "source_tree": "",
+      "bench": 2497913,
+      "compiler": "clang",
+      "compiler_version": "clang version 23.1.8 (https://github.com/msys2/MINGW-packages 76c1cbab809b8c8bc3e32456db51b6da69fe1d60)",
+      "arch": "x86-64-avx512icl",
+      "pgo": true,
+      "extra": "-include iterator",
+      "network": "nn-1a298aa575a0.nnue",
+      "sha256": "3c02ea4404705378bea09b5b9c7c7a29a495b045e41edba7c220294f2ecdd9ea",
+      "median_nps": 1230549,
+      "vs_base": -0.09503,
+      "ci95": 0.04004,
+      "runs": [
+        1230549,
+        1157897,
+        1280776,
+        1250160,
+        1260201,
+        1230549,
+        1136921,
+        1202261,
+        1291317,
+        1202261
+      ]
+    },
+    "sf-dev": {
+      "name": "sf-dev",
+      "commit": "358d194869",
+      "dirty": "",
+      "source_tree": "",
+      "bench": 2363272,
+      "compiler": "clang",
+      "compiler_version": "clang version 23.1.8 (https://github.com/msys2/MINGW-packages 76c1cbab809b8c8bc3e32456db51b6da69fe1d60)",
+      "arch": "x86-64-avx512icl",
+      "pgo": true,
+      "extra": "",
+      "network": "nn-f12a5c2e781c.nnue",
+      "sha256": "11c4838831ce39c0175fb0e165827a8439f7116450673e45d39d8786b8264b33",
+      "median_nps": 1349750,
+      "vs_base": 0.0,
+      "ci95": 0.0,
+      "runs": [
+        1206983,
+        1335385,
+        1400962,
+        1439521,
+        1352653,
+        1346848,
+        1296759,
+        1270508,
+        1376384,
+        1553542
+      ]
+    }
+  },
+  "result_text": "+2.5% \u00b1 5.2",
+  "created": "2026-12-22T00:13:12Z",
+  "updated": "2026-12-22T00:13:12Z"
+}

@@ -22,7 +22,11 @@ Bobby is measured against the Stockfish development version it is built on, and 
 ## Speed
 
 <!-- speed:start -->
-
+| Engine | Nodes per second, median | Difference |
+| :-- | --: | --: |
+| Bobby | 1,382,311 | +2.5% ± 5.2 |
+| Stockfish 19 | 1,230,549 | −9.5% ± 4.0 |
+| Stockfish dev | 1,349,750 | reference |
 <!-- speed:end -->
 
 Measured on one thread, in processor time and not in real time, so that other programs have little influence. Every engine searches 100,000 nodes from each position of the built-in bench, and the runs alternate between the engines. More nodes per second do not by themselves mean more strength, but fewer would have to be paid for.
@@ -42,7 +46,7 @@ Measured on one thread, in processor time and not in real time, so that other pr
 
 **The clock in nodes.** The test machine is somebody's desktop and is used during the matches. A real clock would hand the time that other programs take to one engine or the other at random. Most matches therefore use a feature of Stockfish, the option `nodestime`: both engines get 1,000 nodes for every millisecond of the time control and manage them like time. A game then depends on nothing but the two engines. What such a clock leaves out is the difference in speed, which is measured [above](#speed), and the delays of a real one. A match with a real clock checks both.
 
-**Openings.** Matches start from positions of the [Stockfish project's opening books](https://github.com/official-stockfish/books). The large UHO Lichess book is shuffled once with a fixed seed and split into two parts that share no line: 600,000 positions for screening and tuning, and 300,000 that are used only for the verification matches above. Every position is played twice with colours reversed. Such openings favour White on purpose, which lowers the number of draws; playing both colours cancels the advantage.
+**Openings.** Matches start from positions of the [Stockfish project's opening books](https://github.com/official-stockfish/books). The large UHO Lichess book is shuffled once with a fixed seed and split into two parts that share no line: 600,000 positions for screening and tuning, and 300,000 that are used only for the verification matches above. Every position is played twice with colours reversed. Such openings favour White on purpose, which lowers the number of draws; playing both colours cancels the advantage. The Chess960 match starts from the 960 starting positions themselves, 200 of them.
 
 **Statistics.** The two games from one opening are not independent, so the pair is the unit of every calculation. Elo differences come from the mean pair score and the intervals from the spread of the five possible pair results, the same pentanomial model Fishtest uses. Matches have a fixed length that is set before they start. Sequential tests (SPRT) are used during development, with error rates of 5%, and are never reported as an estimate of strength.
 
