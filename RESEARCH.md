@@ -81,7 +81,7 @@ Stockfish's commit messages publish the results of tests that failed as well as 
 
 Up to move 30 Bobby spends more time than Stockfish and gains. After that it spends less and gives half of the gain back. Each step divided by the difference in time gives the value of doubling the time of one move. It is 0.35 ± 0.06 percent of a point in moves 1 to 10, 0.38 ± 0.12 in moves 11 to 20, 0.31 ± 0.18 in moves 31 to 40 and 0.56 ± 0.13 in moves 41 to 50. Nothing suggests that early moves matter more.
 
-Two things follow. A plan that starves the late moves is wrong, and Stockfish has such a plan when there is no increment, which led to [the second part of the time plan](docs/TIME_MANAGEMENT.md#late-moves-without-an-increment). And Bobby's own plan at 1+0.01 leans a little too far towards the early moves, which is on the [roadmap](ROADMAP.md#1-the-clock-further).
+If time is worth the same everywhere, the best plan is an even one, apart from games that end early. This gives an upper limit for what any time plan can gain. Bobby is close to it in games of one and two seconds with an increment, and [Stockfish is close to it from five seconds on](docs/TIME_MANAGEMENT.md#how-much-is-left).
 
 ## Ideas that did not work
 
@@ -90,6 +90,8 @@ Kept here so that nobody has to repeat them without knowing.
 **Restoring old behaviour as a block.** Seven settings that upstream had given up for the benefit of long games were switched back on for small searches. After 400 games at 12,000 nodes per move the set scored −3.5 ± 20.4 Elo. The value of a setting depends on the ones around it, and those had been retuned since. This is why the later experiments measure each change separately.
 
 **Going back to older constants.** The table above suggests a simple source of values for short searches: the ones upstream had before it tuned for long games. [`lineage.py`](research/lineage.py) follows about 170 constants through the twelve joint tunes since January 2025, even where the code around them changed. With all twelve taken back, 200 games at 1+0.01 gave −49 ± 37 Elo. The code has been rewritten between the tunes, and its constants belong together.
+
+**Scaling recorded clocks up.** Games of 15 seconds or a minute take long to record, so games at 5+0 were replayed at 60+0. On paper, a plan that gives every move the same share of the clock then had 15 to 30% more nodes per move than Stockfish's. In real games at 60+0 (D2) it ended with half of its minute unused and stood at −19 ± 40 Elo when the match was stopped after 56 games. A move uses 1.7 times its plan at 5+0 and 1.3 times at 15+0, because longer searches settle on a move sooner. The replay had assumed the same factor for both. Stockfish's plan makes up for this effect, and most of the flaw that the replay had found in it does not exist. The tool now contains a curve for it, fitted to 44,000 recorded moves, and predicts the clocks of games it has not seen.
 
 **A model of all constants at once.** [`surface.py`](research/surface.py) fits one model, the Elo of a setting, to every pair of games played so far, and plays the next pair where the best setting may still be. After 286 pairs with 44 directions (J1) its predictions were compared with games that it had not seen. They had nothing to do with the results. The effects of single constants are a few Elo, and a few thousand games cannot tell them apart, however cleverly they are combined.
 

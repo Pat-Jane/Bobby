@@ -74,5 +74,6 @@
     "nelo_ci95": 12.4328,
     "los": 1.0
   },
-  "note": "The program that ran this match played on after a threefold repetition or fifty moves. Afterwards 209 of 3,000 games were cut where the rules end them, for both sides alike. That changed the result of 5. Before, the pairs were [13, 285, 723, 462, 17]."
+  "note": "The program that ran this match played on after a threefold repetition or fifty moves. Afterwards 209 of 3,000 games were cut where the rules end them, for both sides alike. That changed the result of 5. Before, the pairs were [13, 285, 723, 462, 17].",
+  "conclusion": "Bobby is stronger at this time control. The result does not depend on the few games that end late: the lead is built in the first thirty moves (research/phases.py)."
 }

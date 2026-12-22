@@ -1,0 +1,81 @@
+{
+  "id": "D2-share",
+  "kind": "match",
+  "title": "A fixed share of the clock without an increment, at 60+0",
+  "status": "done",
+  "decision": "rejected",
+  "hypothesis": "Without an increment, upstream spends 45% of a minute on the first ten moves and plays moves 60 to 70 in 50 ms each. Bobby now gives every move the same share at any length. Replayed games predict 16 to 31% more nodes per move, worth 12 to 23 Elo at this length.",
+  "candidate": {
+    "name": "bobby-bc",
+    "commit": "e161cd02b2",
+    "dirty": "",
+    "source_tree": "f79b9a1183809d91b9e385c88d0c884a27cf5b54",
+    "bench": 2586089,
+    "compiler": "clang",
+    "compiler_version": "clang version 23.1.8 (https://github.com/msys2/MINGW-packages 76c1cbab809b8c8bc3e32456db51b6da69fe1d60)",
+    "arch": "x86-64-avx512icl",
+    "pgo": true,
+    "extra": "-DBOBBY_TUNE",
+    "patch": "both-clocks.patch 3dd7e43e",
+    "network": "nn-f12a5c2e781c.nnue",
+    "sha256": "9045624d96eaa46546fbd2ee44d630d2de255dbfb5c5f183b46ceecad855df14"
+  },
+  "reference": {
+    "name": "sf-dev-bc",
+    "commit": "358d194869",
+    "dirty": "",
+    "source_tree": "5e97aea29e240c85ac358d01741ae4cb5727228c",
+    "bench": 2363272,
+    "compiler": "clang",
+    "compiler_version": "clang version 23.1.8 (https://github.com/msys2/MINGW-packages 76c1cbab809b8c8bc3e32456db51b6da69fe1d60)",
+    "arch": "x86-64-avx512icl",
+    "pgo": true,
+    "extra": "",
+    "patch": "both-clocks.patch 3dd7e43e",
+    "network": "nn-f12a5c2e781c.nnue",
+    "sha256": "5c33b60fe9309d994d73ae6f5fafd205def84b4a3aca904e9806c25706e38e26"
+  },
+  "options_candidate": {},
+  "options_reference": {},
+  "limit": "60+0",
+  "node_clock": true,
+  "both_clocks": true,
+  "threads": 1,
+  "hash": 64,
+  "book": "screen",
+  "opening_offset": 331000,
+  "variant": "standard",
+  "max_games": 300,
+  "chunk": 60,
+  "concurrency": 7,
+  "hardware": {
+    "cpu": "AMD Ryzen 7 7800X3D 8-Core Processor",
+    "logical_cores": 8,
+    "os": "win32"
+  },
+  "created": "2026-12-22T01:28:56Z",
+  "updated": "2026-12-22T02:02:43Z",
+  "seconds": 2026.4,
+  "penta": [
+    0,
+    7,
+    17,
+    4,
+    0
+  ],
+  "wld": [
+    13,
+    16,
+    27
+  ],
+  "issues": {},
+  "result": {
+    "games": 56,
+    "elo": -18.6305,
+    "ci95": 40.0294,
+    "nelo": -42.6231,
+    "nelo_ci95": 90.9989,
+    "los": 0.1793
+  },
+  "conclusion": "Stopped after 56 of 300 games. Six of them were replayed with a log of the clock: Bobby ended games of average length with 28 to 33 of its 60 seconds unused, and spent less than Stockfish in almost every part of the game. The prediction came from games recorded at 5+0 and was wrong, because a move uses 1.7 times its plan at 5+0 and much less in longer searches. research/clock.py has a curve for this since, and says that this plan has between 4% fewer and 6% more nodes per move than Stockfish's, so nothing worth a match. Version 0.1.0 takes three quarters of Stockfish's share instead of a fixed one."
+}

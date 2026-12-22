@@ -49,7 +49,7 @@ Measured on one thread, in processor time and not in real time, so that other pr
 
 It leaves out one more thing. Stockfish takes less time for a move when it has less on the clock than its opponent, but with `nodestime` an engine knows only its own nodes. Where this could change the result, in games without an increment, both engines are built with [a patch of two lines](research/patches/both-clocks.patch) that tells them both clocks.
 
-**The engine that played.** The matches at 1+0.01 and 2+0.02 on one thread were played with a build from before the last change to 0.1.0, which concerns only games without an increment. A hundred games of each were played again with the final engine, and every move was the same. The records name the exact source and checksum of each build.
+**The engine that played.** The matches at 1+0.01 and 2+0.02 in nodes, on one thread, were played with a build from before the last change to 0.1.0, which concerns only games without an increment. A hundred games of each were played again with the final engine, and every move was the same. The records name the exact source and checksum of each build.
 
 **Openings.** Matches start from positions of the [Stockfish project's opening books](https://github.com/official-stockfish/books). The large UHO Lichess book is shuffled once with a fixed seed and split into two parts that share no line: 600,000 positions for screening and tuning, and 300,000 that are used only for the verification matches above. Every position is played twice with colours reversed. Such openings favour White on purpose, which lowers the number of draws; playing both colours cancels the advantage. The Chess960 match starts from the 960 starting positions themselves, 200 of them.
 

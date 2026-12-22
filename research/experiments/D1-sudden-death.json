@@ -73,5 +73,6 @@
     "nelo": -3.3332,
     "nelo_ci95": 27.8006,
     "los": 0.4071
-  }
+  },
+  "conclusion": "No difference that 600 games could show, where the same plan gains 21 Elo with an increment. The predicted loss of 14 to 40 Elo did not appear either. A corrected replay gives 4% more nodes per move if early moves count for more and 1% fewer if all count the same, which fits."
 }
