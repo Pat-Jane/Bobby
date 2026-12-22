@@ -16,6 +16,7 @@ Bobby is measured against the Stockfish development version it is built on, and 
 | 1+0.01 real clock | 1 | Stockfish dev | 600 | 183 | 290 | 127 | **+32.5** ± 15.0 | >99.9% |
 | 2+0.02 in nodes | 1 | Stockfish dev | 2,000 | 547 | 994 | 459 | **+15.3** ± 7.7 | >99.9% |
 | 10+0.1 in nodes | 1 | Stockfish dev | 500 | 131 | 246 | 123 | **+5.6** ± 14.9 | 76.8% |
+| 15+0 in nodes | 1 | Stockfish dev | 500 | 104 | 283 | 113 | **−6.3** ± 13.8 | 18.7% |
 | 2+0.02 in nodes | 2 | Stockfish dev | 1,000 | 258 | 511 | 231 | **+9.4** ± 11.4 | 94.7% |
 | 1+0.01 in nodes, Chess960 | 1 | Stockfish dev | 400 | 70 | 302 | 28 | **+36.6** ± 15.1 | >99.9% |
 | 1+0.01 in nodes | 1 | Stockfish 19 | 1,000 | 318 | 463 | 219 | **+34.5** ± 11.9 | >99.9% |
@@ -54,7 +55,7 @@ It leaves out one more thing. Stockfish takes less time for a move when it has l
 
 **Several threads.** With more than one thread, a clock in nodes runs on for the others while one of them waits for a core, so these matches need free cores after all. The first one here had too few. It asked for eight threads on a computer in use, and under those conditions 5 to 10% of all searches with a limit of 20 ms took more than 40. It was stopped at −20.5 ± 22.7 Elo after 288 of 400 games ([record](research/experiments/V4-threads.json)). The table shows the repeat with half as many games at once, new openings and a length of 1,000 games, set before it began.
 
-**The engine that played.** Bobby had a time plan for games without an increment until a match at 15+0 (V8). It scored −15.3 ± 14.3 Elo with it ([record](research/experiments/V8-no-increment.json)), and the plan was removed. That match is not in the table, because it did not measure the released engine. All matches with an increment except the one at 10+0.1 were played before the removal, which does not concern them. A hundred games of each match that can be repeated exactly were played again with the final engine, and every move was the same. The records name the exact source and checksum of each build.
+**The engine that played.** Bobby had a time plan for games without an increment until a match at 15+0 (V8). It scored −15.3 ± 14.3 Elo with it ([record](research/experiments/V8-no-increment.json)), and the plan was removed. That match is not in the table, because it did not measure the released engine. The one at 15+0 in the table is its repeat, with new openings. All matches with an increment except the one at 10+0.1 were played before the removal, which does not concern them. A hundred games of each match that can be repeated exactly were played again with the final engine, and every move was the same. The records name the exact source and checksum of each build.
 
 **Openings.** Matches start from positions of the [Stockfish project's opening books](https://github.com/official-stockfish/books). The large UHO Lichess book is shuffled once with a fixed seed and split into two parts that share no line: 600,000 positions for screening and tuning, and 300,000 that are used only for the verification matches above. Every position is played twice with colours reversed. Such openings favour White on purpose, which lowers the number of draws; playing both colours cancels the advantage. The Chess960 match starts from the 960 starting positions themselves, 200 of them.
 

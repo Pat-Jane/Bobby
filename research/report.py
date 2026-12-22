@@ -36,6 +36,8 @@ def load() -> list[dict]:
     out = [x for x in out if x.get("status") != "running"]
     for p in sorted(TUNING.glob("*.json")):
         t = lab.load_json(p)
+        if t.get("kind") == "worth" and len(t["results"]) < t["pairs"]:
+            continue  # still running
         if t.get("title"):
             pairs = len(t["results"]) if "results" in t else t["k"]
             out.append({"id": t["id"], "kind": t.get("kind", "spsa"), "title": t["title"], "file": f"tuning/{p.name}",
@@ -94,9 +96,9 @@ def setup(x: dict) -> str:
 
 
 def seconds(x: dict) -> float:
-    """Rough length of a game for one side, to sort by."""
+    """Usual estimate of how long a side has for a game, to sort by."""
     base, _, inc = x["limit"].partition("+")
-    return float(base) + 60 * float(inc or 0)
+    return float(base) + 40 * float(inc or 0)
 
 
 def verification(xs: list[dict]) -> list[dict]:

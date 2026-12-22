@@ -1,0 +1,81 @@
+{
+  "id": "V10-no-increment",
+  "kind": "match",
+  "title": "Bobby 0.1.0 against its upstream version at 15+0",
+  "status": "done",
+  "decision": "completed",
+  "hypothesis": "",
+  "candidate": {
+    "name": "bobby-bc",
+    "commit": "aac61e763b",
+    "dirty": "",
+    "source_tree": "adc318301f1c0f7057b57ffdbaacb77f94e576a0",
+    "bench": 2586089,
+    "compiler": "clang",
+    "compiler_version": "clang version 23.1.8 (https://github.com/msys2/MINGW-packages 76c1cbab809b8c8bc3e32456db51b6da69fe1d60)",
+    "arch": "x86-64-avx512icl",
+    "pgo": true,
+    "extra": "",
+    "patch": "both-clocks.patch 3dd7e43e",
+    "network": "nn-f12a5c2e781c.nnue",
+    "sha256": "1a9a99322187d99958ad9876e958f2a222b274400d3d2c5f0e9083b1d6c2d46e"
+  },
+  "reference": {
+    "name": "sf-dev-bc",
+    "commit": "358d194869",
+    "dirty": "",
+    "source_tree": "5e97aea29e240c85ac358d01741ae4cb5727228c",
+    "bench": 2363272,
+    "compiler": "clang",
+    "compiler_version": "clang version 23.1.8 (https://github.com/msys2/MINGW-packages 76c1cbab809b8c8bc3e32456db51b6da69fe1d60)",
+    "arch": "x86-64-avx512icl",
+    "pgo": true,
+    "extra": "",
+    "patch": "both-clocks.patch 3dd7e43e",
+    "network": "nn-f12a5c2e781c.nnue",
+    "sha256": "5c33b60fe9309d994d73ae6f5fafd205def84b4a3aca904e9806c25706e38e26"
+  },
+  "options_candidate": {},
+  "options_reference": {},
+  "limit": "15+0",
+  "node_clock": true,
+  "both_clocks": true,
+  "threads": 1,
+  "hash": 16,
+  "book": "holdout",
+  "opening_offset": 62000,
+  "variant": "standard",
+  "max_games": 500,
+  "chunk": 100,
+  "concurrency": 5,
+  "hardware": {
+    "cpu": "AMD Ryzen 7 7800X3D 8-Core Processor",
+    "logical_cores": 8,
+    "os": "win32"
+  },
+  "created": "2026-12-22T06:26:32Z",
+  "updated": "2026-12-22T07:24:38Z",
+  "seconds": 3486.8,
+  "penta": [
+    0,
+    55,
+    150,
+    44,
+    1
+  ],
+  "wld": [
+    104,
+    113,
+    283
+  ],
+  "issues": {},
+  "result": {
+    "games": 500,
+    "elo": -6.2545,
+    "ci95": 13.8123,
+    "nelo": -13.8006,
+    "nelo_ci95": 30.4541,
+    "los": 0.1872
+  },
+  "conclusion": "The interval includes zero, so the match does not settle which engine is stronger. Without an increment both use the same time plan. The only difference is the margin for null moves in small searches, so no large difference was expected in either direction."
+}
