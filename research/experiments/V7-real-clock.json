@@ -1,0 +1,80 @@
+{
+  "id": "V7-real-clock",
+  "kind": "match",
+  "title": "Bobby 0.1.0 against its upstream version at 1+0.01 with a real clock",
+  "status": "done",
+  "decision": "completed",
+  "hypothesis": "",
+  "candidate": {
+    "name": "bobby",
+    "commit": "cd6b8efc5d",
+    "dirty": "",
+    "source_tree": "680d373bd901138b20d7905ac4fb3e7aeec01110",
+    "bench": 2586089,
+    "compiler": "clang",
+    "compiler_version": "clang version 23.1.8 (https://github.com/msys2/MINGW-packages 76c1cbab809b8c8bc3e32456db51b6da69fe1d60)",
+    "arch": "x86-64-avx512icl",
+    "pgo": true,
+    "extra": "",
+    "patch": "",
+    "network": "nn-f12a5c2e781c.nnue",
+    "sha256": "69e3f140303a1e5fbd4271be6b312aa7345f40b582d852596ac7164617f1eb54"
+  },
+  "reference": {
+    "name": "sf-dev",
+    "commit": "358d194869",
+    "dirty": "",
+    "source_tree": "",
+    "bench": 2363272,
+    "compiler": "clang",
+    "compiler_version": "clang version 23.1.8 (https://github.com/msys2/MINGW-packages 76c1cbab809b8c8bc3e32456db51b6da69fe1d60)",
+    "arch": "x86-64-avx512icl",
+    "pgo": true,
+    "extra": "",
+    "patch": "",
+    "network": "nn-f12a5c2e781c.nnue",
+    "sha256": "11c4838831ce39c0175fb0e165827a8439f7116450673e45d39d8786b8264b33"
+  },
+  "options_candidate": {},
+  "options_reference": {},
+  "limit": "1+0.01",
+  "node_clock": false,
+  "threads": 1,
+  "hash": 16,
+  "book": "holdout",
+  "opening_offset": 50000,
+  "variant": "standard",
+  "max_games": 600,
+  "chunk": 100,
+  "concurrency": 4,
+  "hardware": {
+    "cpu": "AMD Ryzen 7 7800X3D 8-Core Processor",
+    "logical_cores": 8,
+    "os": "win32"
+  },
+  "created": "2026-12-22T02:42:06Z",
+  "updated": "2026-12-22T02:54:32Z",
+  "seconds": 746.0,
+  "penta": [
+    3,
+    50,
+    139,
+    104,
+    4
+  ],
+  "wld": [
+    183,
+    127,
+    290
+  ],
+  "issues": {},
+  "result": {
+    "games": 600,
+    "elo": 32.522,
+    "ci95": 15.0054,
+    "nelo": 60.6451,
+    "nelo_ci95": 27.8006,
+    "los": 1.0
+  },
+  "conclusion": "With a real clock Bobby is stronger as well, by an amount that agrees with the matches on a clock in nodes. No game was lost on time by either side, although the computer was in use during the match."
+}
