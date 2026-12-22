@@ -137,19 +137,20 @@ def plan(clock: float, inc: float, ply: int, togo: int, adjust: float | None, ch
          real_lag: float = 0.0, other: float | None = None) -> tuple[float, float, float | None]:
     """Planned and longest time for a move in ms, computed as in timeman.cpp. `change` has the values of
     Bobby's plan and is empty for upstream's, `other` is the clock of the opponent if the engine knows it."""
-    horizon = min(togo, 50) if togo else 50 if clock >= 1000 else max(int(clock * 0.05), change.get("horizon", 0))
+    horizon = min(togo, 50) if togo else 50
+    # Bobby's plan needs an increment, and applies in full from half a percent of the clock on
+    refill = min(200 * inc / max(clock, 1), 1.0) if change and change.get("refill", True) else 1.0
+    if not togo and clock < 1000:
+        horizon = max(int(clock * 0.05), int(change.get("horizon", 0) * refill))
     # the lag is measured from the second move on
     lag = change.get("lag", OVERHEAD)
-    lag = lag + real_lag if lag < OVERHEAD and ply > change.get("first", 0) else OVERHEAD
+    lag = OVERHEAD + (lag + real_lag - OVERHEAD) * refill if lag < OVERHEAD and ply > change.get("first", 0) else OVERHEAD
     left = max(1.0, clock + inc * (horizon - 1) - lag * (2 + horizon))
     if togo:
         share, limit = min((0.88 + ply / 116.4) / horizon, 0.88 * clock / left), 1.3 + 0.11 * horizon
     else:
         if adjust is None:
             adjust = 0.3272 * math.log10(left) - 0.4141
-            if change:
-                refill = min(100 * inc / clock, 1.0)
-                adjust *= refill + (1 - refill) * change.get("share", 1024) / 1024
         log = math.log10(max(clock, 1) / 1000)
         share = min(0.012112 + (ply + 3.22713) ** 0.46866 * min(0.0029869 + 0.00033554 * log, 0.004905), 0.19404 * clock / left) * adjust
         limit = min(6.873, max(3.3744 + 3.0608 * log, 3.1441) + ply / 12.352)
@@ -160,8 +161,8 @@ def plan(clock: float, inc: float, ply: int, togo: int, adjust: float | None, ch
         share *= 1 + 0.9 * (1 - w if change else 1) * min((clock - other) / (1 + clock + other), 0)
     best = max(1.0, share * left)
     hard = 0.8097 * clock - max(OVERHEAD, real_lag)
-    if change.get("reserve"):
-        hard = min(hard, clock - max(OVERHEAD, real_lag) - change["reserve"])
+    if change.get("reserve") and refill > 0:
+        hard = min(hard, clock - max(OVERHEAD, real_lag) - change["reserve"] * refill)
         best = min(best, max(1.0, hard))
     return best, max(best, min(hard, limit * best)), adjust
 
@@ -247,7 +248,7 @@ def show(a: argparse.Namespace) -> None:
     if data["period"]:
         sys.exit("Games with periods keep upstream's plan, there is nothing to compare.")
     base, inc, _ = parse(a.at or a.tc)
-    names = ("optimum", "maximum", "horizon", "reserve", "lag", "share")
+    names = ("optimum", "maximum", "horizon", "reserve", "lag")
     now = {"lag": 1 if current("tmLag") else OVERHEAD,
            **{n: current("tm" + n.capitalize()) for n in names if n != "lag"}}
     lists = [[int(x) for x in getattr(a, n).split(",")] if getattr(a, n) else [now[n]] for n in names]
@@ -255,14 +256,14 @@ def show(a: argparse.Namespace) -> None:
     print(f"{len(sides) // 2} games recorded at {a.tc}, replayed at {a.at or a.tc}"
           + f" with {a.real_lag:g} ms lost per move" * bool(a.real_lag) + ", " + ("against" if a.duel else "compared with")
           + " upstream's plan\n"
-          " optimum maximum horizon reserve lag share   doublings, early/even  out of time  lowest   final  ms per move, by ten moves")
-    upstream = (1024, 1024, 0, 0, OVERHEAD, 1024)
+          " optimum maximum horizon reserve lag   doublings, early/even  out of time  lowest   final  ms per move, by ten moves")
+    upstream = (1024, 1024, 0, 0, OVERHEAD)
     for row in [upstream, *itertools.product(*lists)]:
-        change = dict(zip(names, row), fade=a.fade) if row != upstream else {}
+        change = dict(zip(names, row), fade=a.fade, refill=a.refill) if row != upstream else {}
         if change:
             change["reserve"] = min(change["reserve"], 0.09 * base)
         r = replay(sides, base, inc, change, a.real_lag, a.duel)
-        print("{:8d} {:7d} {:7d} {:7d} {:3d} {:5d} ".format(*row) + f"{r['early']:+12.3f} {r['even']:+10.3f} {r['lost']:12d} "
+        print("{:8d} {:7d} {:7d} {:7d} {:3d} ".format(*row) + f"{r['early']:+12.3f} {r['even']:+10.3f} {r['lost']:12d} "
               f"{r['lowest']:7.0f} {r['final']:7.0f}  " + " ".join(f"{u:6.1f}" for u in r["used"]))
 
 
@@ -285,11 +286,11 @@ def main() -> None:
     q.add_argument("--horizon", help="least number of moves to plan ahead")
     q.add_argument("--reserve", help="ms that stay on the clock")
     q.add_argument("--lag", help="ms that a move is expected to lose on top of the measured lag, or 10 for upstream's fixed overhead")
-    q.add_argument("--share", help="factor on the share of the clock for a move without an increment, 1024 = 1")
     q.add_argument("--at", help="replay at this time control instead, for example 60+0")
     q.add_argument("--real-lag", type=float, default=0.0, help="ms that every move really loses")
     q.add_argument("--duel", action="store_true", help="play against upstream's plan, with both clocks known to both")
     q.add_argument("--no-fade", dest="fade", action="store_false", help="apply the factors at any time per move")
+    q.add_argument("--no-refill", dest="refill", action="store_false", help="apply the plan without an increment as well")
     q.set_defaults(f=show)
     a = p.parse_args()
     a.f(a)
