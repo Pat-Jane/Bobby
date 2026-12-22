@@ -85,7 +85,7 @@ def record(a: argparse.Namespace) -> None:
         return log
 
     def work(k: int) -> None:
-        engines = [spsa.Engine(a.engine), spsa.Engine(a.engine)]
+        engines = [spsa.Engine(a.engine, a.hash), spsa.Engine(a.engine, a.hash)]
         for e in engines:
             e.set({"nodestime": spsa.NODES_PER_MS, "Adaptive Search": "true" if a.options else "false"})
             e.set(dict(o.split("=") for o in filter(None, a.options.split(","))))
@@ -147,9 +147,9 @@ def plan(clock: float, inc: float, ply: int, togo: int, adjust: float | None, ch
     else:
         if adjust is None:
             adjust = 0.3272 * math.log10(left) - 0.4141
-            if change.get("share"):
+            if change:
                 refill = min(100 * inc / clock, 1.0)
-                adjust = refill * adjust + (1 - refill) * change["share"] / 1024
+                adjust *= refill + (1 - refill) * change.get("share", 1024) / 1024
         log = math.log10(max(clock, 1) / 1000)
         share = min(0.012112 + (ply + 3.22713) ** 0.46866 * min(0.0029869 + 0.00033554 * log, 0.004905), 0.19404 * clock / left) * adjust
         limit = min(6.873, max(3.3744 + 3.0608 * log, 3.1441) + ply / 12.352)
@@ -166,15 +166,23 @@ def plan(clock: float, inc: float, ply: int, togo: int, adjust: float | None, ch
     return best, max(best, min(hard, limit * best)), adjust
 
 
+def use(planned: float) -> float:
+    """Time that a move takes on average, as a factor of its plan in ms. Longer searches settle on a move
+    sooner and stop earlier. Fitted to 44,000 moves with upstream's plan, between 1+0 and 60+0, where it
+    falls from 2.7 to 0.9 and hardly depends on the number of the move."""
+    return 0.6 + 2.29 * (1 + planned / 12.2) ** -0.43
+
+
 def patterns(data: dict) -> list[list[tuple[int, float, int]]]:
-    """For every side of every game its moves: ply, time used as a factor of the plan, moves to the time control."""
+    """For every side of every game its moves: ply, time used compared with what is usual for such a plan,
+    moves to the time control."""
     sides = []
     for side in (s for g in data["games"] for s in g if s):
         adjust, moves = None, []
         for ply, before, spent, *rest in side:
             togo = rest[0] if rest else 0
             planned, _, adjust = plan(before, data["inc"], ply, togo, adjust, {})
-            moves.append((ply, spent / planned, togo))
+            moves.append((ply, spent / planned / use(planned), togo))
         sides.append(moves)
     return sides
 
@@ -196,7 +204,7 @@ class Side:
             self.clock += self.base
         self.togo = togo
         planned, limit, self.adjust = plan(self.clock, self.inc, ply, togo, self.adjust, self.change, self.real_lag, other)
-        self.used.append(max(min(factor * planned, limit), 0.3))
+        self.used.append(max(min(factor * use(planned) * planned, limit), 0.3))
         self.clock -= self.used[-1] + self.real_lag
         self.shown.append(self.clock)
         if self.clock > 0:
@@ -248,11 +256,11 @@ def show(a: argparse.Namespace) -> None:
           + f" with {a.real_lag:g} ms lost per move" * bool(a.real_lag) + ", " + ("against" if a.duel else "compared with")
           + " upstream's plan\n"
           " optimum maximum horizon reserve lag share   doublings, early/even  out of time  lowest   final  ms per move, by ten moves")
-    for row in [(1024, 1024, 0, 0, OVERHEAD, 0), *itertools.product(*lists)]:
-        change = dict(zip(names, row), fade=a.fade)
-        change["reserve"] = min(change["reserve"], 0.09 * base)
-        if row[-2:] == (OVERHEAD, 0) and row[:4] == (1024, 1024, 0, 0):
-            change = {}
+    upstream = (1024, 1024, 0, 0, OVERHEAD, 1024)
+    for row in [upstream, *itertools.product(*lists)]:
+        change = dict(zip(names, row), fade=a.fade) if row != upstream else {}
+        if change:
+            change["reserve"] = min(change["reserve"], 0.09 * base)
         r = replay(sides, base, inc, change, a.real_lag, a.duel)
         print("{:8d} {:7d} {:7d} {:7d} {:3d} {:5d} ".format(*row) + f"{r['early']:+12.3f} {r['even']:+10.3f} {r['lost']:12d} "
               f"{r['lowest']:7.0f} {r['final']:7.0f}  " + " ".join(f"{u:6.1f}" for u in r["used"]))
@@ -267,6 +275,7 @@ def main() -> None:
     q.add_argument("--games", type=int, default=48)
     q.add_argument("--workers", type=int, default=5)
     q.add_argument("--offset", type=int, default=0)
+    q.add_argument("--hash", type=int, default=16)
     q.add_argument("--options", default="", help="play with these engine options instead, and only show the clock")
     q.set_defaults(f=record)
     q = sub.add_parser("replay", help="replay the recorded games with other plans")
@@ -276,7 +285,7 @@ def main() -> None:
     q.add_argument("--horizon", help="least number of moves to plan ahead")
     q.add_argument("--reserve", help="ms that stay on the clock")
     q.add_argument("--lag", help="ms that a move is expected to lose on top of the measured lag, or 10 for upstream's fixed overhead")
-    q.add_argument("--share", help="share of the clock for a move without an increment, 1024 = 1, or 0 for upstream's, which grows with the time")
+    q.add_argument("--share", help="factor on the share of the clock for a move without an increment, 1024 = 1")
     q.add_argument("--at", help="replay at this time control instead, for example 60+0")
     q.add_argument("--real-lag", type=float, default=0.0, help="ms that every move really loses")
     q.add_argument("--duel", action="store_true", help="play against upstream's plan, with both clocks known to both")
