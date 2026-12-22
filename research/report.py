@@ -65,8 +65,13 @@ def likelihood(p: float) -> str:
     return ">99.9%" if p > 0.9994 else "<0.1%" if p < 0.0006 else f"{100 * p:.1f}%"
 
 
+def reference(x: dict) -> str:
+    """Name of the opponent. Builds that are told both clocks have "-bc" at the end of theirs."""
+    return x["reference"]["name"].removesuffix("-bc") if x.get("both_clocks") else x["reference"]["name"]
+
+
 def opponent(x: dict) -> str:
-    return {"sf-dev": "Stockfish dev", "sf19": "Stockfish 19"}.get(x["reference"]["name"], x["reference"]["name"])
+    return NAMES.get(reference(x), reference(x))
 
 
 def condition(x: dict) -> str:
@@ -94,7 +99,7 @@ def verification(xs: list[dict]) -> list[dict]:
     """Finished matches of a release against Stockfish, by opponent and length. Their ids start with V.
     A match that is still running is left out: its length was fixed so that nobody can stop at a good moment."""
     rows = [x for x in xs if x["id"].startswith("V") and x["kind"] == "match" and x["status"] == "done"]
-    return sorted(rows, key=lambda x: (x["reference"]["name"] != "sf-dev", x["variant"] != "standard", x["threads"], seconds(x), not x.get("node_clock")))
+    return sorted(rows, key=lambda x: (reference(x) != "sf-dev", x["variant"] != "standard", x["threads"], seconds(x), not x.get("node_clock")))
 
 
 def joined(parts: list[str]) -> str:
@@ -105,7 +110,7 @@ def sentence(rows: list[dict]) -> str:
     """The results in words, for the top of the documents."""
     out = []
     for name, who in (("sf-dev", "the Stockfish version it is based on"), ("sf19", "Stockfish 19")):
-        told = [x for x in rows if x["reference"]["name"] == name and x["threads"] == 1 and x["variant"] == "standard"]
+        told = [x for x in rows if reference(x) == name and x["threads"] == 1 and x["variant"] == "standard"]
         if told:
             told.sort(key=lambda x: not x.get("node_clock"))  # matches with a real clock come last
             timed = {x["limit"] for x in told if x.get("node_clock")}
@@ -120,7 +125,7 @@ TARGETS = (5, 10, 25, 50, 100)
 
 def reached(rows: list[dict]) -> float:
     """What a target is compared with: the lower end of the interval at 10+0.1 on one thread."""
-    return max((stats(x)["elo"] - stats(x)["ci95"] for x in rows if x["reference"]["name"] == "sf-dev"
+    return max((stats(x)["elo"] - stats(x)["ci95"] for x in rows if reference(x) == "sf-dev"
                 and x["limit"] == "10+0.1" and x["threads"] == 1 and x["variant"] == "standard"), default=float("-inf"))
 
 

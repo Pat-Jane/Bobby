@@ -1,0 +1,77 @@
+{
+  "id": "D1-sudden-death",
+  "kind": "match",
+  "title": "Bobby's first time plan without an increment, at 2+0",
+  "status": "done",
+  "decision": "completed",
+  "hypothesis": "Replayed games predict a loss of 14 to 40 Elo: once the clock is down to the reserve of 90 ms, only a millisecond per move is left, where Stockfish still spends five to ten.",
+  "candidate": {
+    "name": "bobby",
+    "commit": "b1f327063c",
+    "dirty": "",
+    "source_tree": "a85e70936f145ae8ba1afab901ba7259d9bfdd5a",
+    "bench": 2586089,
+    "compiler": "clang",
+    "compiler_version": "clang version 23.1.8 (https://github.com/msys2/MINGW-packages 76c1cbab809b8c8bc3e32456db51b6da69fe1d60)",
+    "arch": "x86-64-avx512icl",
+    "pgo": true,
+    "extra": "",
+    "network": "nn-f12a5c2e781c.nnue",
+    "sha256": "78992ffe33323411e7fed3b592c4510a229b69e0ccab29639017de81ff61ed80"
+  },
+  "reference": {
+    "name": "sf-dev",
+    "commit": "358d194869",
+    "dirty": "",
+    "source_tree": "",
+    "bench": 2363272,
+    "compiler": "clang",
+    "compiler_version": "clang version 23.1.8 (https://github.com/msys2/MINGW-packages 76c1cbab809b8c8bc3e32456db51b6da69fe1d60)",
+    "arch": "x86-64-avx512icl",
+    "pgo": true,
+    "extra": "",
+    "network": "nn-f12a5c2e781c.nnue",
+    "sha256": "11c4838831ce39c0175fb0e165827a8439f7116450673e45d39d8786b8264b33"
+  },
+  "options_candidate": {},
+  "options_reference": {},
+  "limit": "2+0",
+  "node_clock": true,
+  "threads": 1,
+  "hash": 16,
+  "book": "screen",
+  "opening_offset": 330000,
+  "variant": "standard",
+  "max_games": 600,
+  "chunk": 100,
+  "concurrency": 5,
+  "hardware": {
+    "cpu": "AMD Ryzen 7 7800X3D 8-Core Processor",
+    "logical_cores": 8,
+    "os": "win32"
+  },
+  "created": "2026-12-22T00:35:34Z",
+  "updated": "2026-12-22T00:57:04Z",
+  "seconds": 1289.8,
+  "penta": [
+    6,
+    64,
+    158,
+    71,
+    1
+  ],
+  "wld": [
+    140,
+    143,
+    317
+  ],
+  "issues": {},
+  "result": {
+    "games": 600,
+    "elo": -1.7372,
+    "ci95": 14.4976,
+    "nelo": -3.3332,
+    "nelo_ci95": 27.8006,
+    "los": 0.4071
+  }
+}

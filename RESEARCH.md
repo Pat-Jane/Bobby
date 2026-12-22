@@ -35,7 +35,9 @@ This works through [`research/queue.txt`](research/queue.txt) from top to bottom
 | [V1](research/experiments/V1-ultrabullet.json) | Bobby 0.1.0 against its upstream version at 1+0.01 | 1+0.01 in nodes | 3,000 | +21.1 ± 6.6 Elo | measured |
 | [V3](research/experiments/V3-sf19.json) | Bobby 0.1.0 against Stockfish 19 at 1+0.01 | 1+0.01 in nodes | 1,000 | +34.5 ± 11.9 Elo | measured |
 | [V5](research/experiments/V5-chess960.json) | Bobby 0.1.0 against its upstream version at Chess960 | 1+0.01 in nodes | 400 | +36.6 ± 15.1 Elo | measured |
+| [V2](research/experiments/V2-bullet.json) | Bobby 0.1.0 against its upstream version at 2+0.02 | 2+0.02 in nodes | 2,000 | +15.3 ± 7.7 Elo | measured |
 | [SPEED](research/experiments/SPEED-1.json) | Nodes per second of Bobby 0.1.0, its upstream version and Stockfish 19 |  |  | +2.5% ± 5.2 | measured |
+| [D1](research/experiments/D1-sudden-death.json) | Bobby's first time plan without an increment, at 2+0 | 2+0 in nodes | 600 | −1.7 ± 14.5 Elo | measured |
 <!-- experiments:end -->
 
 Each row links to its record: the engines with their source revision and checksum, compiler, hardware, limits, openings, settings and the results by pair of games. Where an experiment tested an expectation, the record states it as it was written before the first game.
@@ -89,10 +91,11 @@ Kept here so that nobody has to repeat them without knowing.
 
 | Command | Purpose |
 | :-- | :-- |
-| `lab.py build NAME [--ref COMMIT]` | Compile an engine from a commit or from the working tree, with its checksum and bench signature on record |
+| `lab.py build NAME [--ref COMMIT] [--patch FILE]` | Compile an engine from a commit or from the working tree, with its checksum and bench signature on record |
 | `lab.py speed A B` | Compare nodes per second in alternating runs |
 | `lab.py sprt ID CANDIDATE REFERENCE` | Sequential test, by default between 0 and 5 Elo |
-| `lab.py match ID CANDIDATE REFERENCE` | Match of fixed length |
+| `lab.py match ID CANDIDATE REFERENCE` | Match of fixed length. With `--both-clocks` each engine also knows how much time the other has left, which a clock in nodes normally hides |
+| `lab.py replay ID ENGINE` | Play some games of a finished match again with another build. If every move is the same, the result holds for that build too |
 | `lab.py resume` | Continue the queue |
 | `lab.py report` | Rebuild the tables and charts of the documents and the website |
 | `spsa.py screen`, `effects` | Measure many changes at once, and show what each is worth |
@@ -101,7 +104,7 @@ Kept here so that nobody has to repeat them without knowing.
 | `pgn.py ID` | Write the games of a match with a clock in nodes as PGN |
 | `lineage.py table` | List how upstream's tunes changed each constant |
 | `phases.py ID` | Let an engine judge every position of a match, to see in which part of the game each side gives ground |
-| `clock.py record`, `replay` | Record how engines use their clock, and replay the games with another time plan |
+| `clock.py record`, `replay` | Record how engines use their clock, and replay the games with another time plan, at another time control or with lag |
 | `prior.py` | Average the move ordering tables over many games and measure what they save. Needs the engine patch in `research/patches` |
 | `profile.py ENGINE` | Sample where the engine spends its time (Windows) |
 | `tests/stress.py ENGINE` | Search random positions with random settings, to find crashes, failed assertions and memory that grows |
