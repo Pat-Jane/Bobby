@@ -9,8 +9,15 @@ a doubling is worth roughly 100 Elo, and less the longer the games are.
     python research/clock.py record 1+0.01 --engine bobby --games 48
     python research/clock.py replay 1+0.01
     python research/clock.py replay 1+0.01 --optimum 1024,1536,2048 --horizon 15,25
+    python research/clock.py replay 5+0 --at 60+0 --real-lag 2 --duel
 
 Without options the replay shows the plan in src/adaptive.h. Every option takes a list of values.
+With --at the games are replayed at another time control than the one they were recorded at. With
+--duel the plan plays against upstream's in the same game, and both see both clocks, as on a real
+clock: whoever is behind takes less time. Otherwise each plan has the clock to itself.
+Doublings are averaged twice, since it is not known for sure what a move is worth: once with early
+moves counting for more, and once with all moves counting the same. phases.py can tell more.
+
 The clock is counted in nodes, 1,000 to the millisecond, so other programs on the machine do not
 matter. The recordings are in work/clock. A replay cannot know what a longer search would have
 found, so a plan that looks good here still has to win games.
@@ -126,72 +133,129 @@ def fade(plan: float, inc: float) -> float:
     return min(1.0, 2 * inc / plan) * min(1.0, max(0.0, math.log(120 / plan) / math.log(120 / 12)))
 
 
-def plan(clock: float, inc: float, ply: int, togo: int, adjust: float | None, change: dict) -> tuple[float, float, float | None]:
-    """Planned and longest time for a move in ms, computed as in timeman.cpp."""
+def plan(clock: float, inc: float, ply: int, togo: int, adjust: float | None, change: dict,
+         real_lag: float = 0.0, other: float | None = None) -> tuple[float, float, float | None]:
+    """Planned and longest time for a move in ms, computed as in timeman.cpp. `change` has the values of
+    Bobby's plan and is empty for upstream's, `other` is the clock of the opponent if the engine knows it."""
     horizon = min(togo, 50) if togo else 50 if clock >= 1000 else max(int(clock * 0.05), change.get("horizon", 0))
     # the lag is measured from the second move on
-    lag = change.get("lag", OVERHEAD) if adjust is not None or ply > change.get("first", 0) else OVERHEAD
+    lag = change.get("lag", OVERHEAD)
+    lag = lag + real_lag if lag < OVERHEAD and ply > change.get("first", 0) else OVERHEAD
     left = max(1.0, clock + inc * (horizon - 1) - lag * (2 + horizon))
     if togo:
         share, limit = min((0.88 + ply / 116.4) / horizon, 0.88 * clock / left), 1.3 + 0.11 * horizon
     else:
         if adjust is None:
             adjust = 0.3272 * math.log10(left) - 0.4141
+            if change.get("share"):
+                refill = min(100 * inc / clock, 1.0)
+                adjust = refill * adjust + (1 - refill) * change["share"] / 1024
         log = math.log10(max(clock, 1) / 1000)
         share = min(0.012112 + (ply + 3.22713) ** 0.46866 * min(0.0029869 + 0.00033554 * log, 0.004905), 0.19404 * clock / left) * adjust
         limit = min(6.873, max(3.3744 + 3.0608 * log, 3.1441) + ply / 12.352)
     w = 0.0 if togo else fade(share * left, inc) if change.get("fade", True) else 1.0
     share *= 1 + (change.get("optimum", 1024) / 1024 - 1) * w
     limit *= 1 + (change.get("maximum", 1024) / 1024 - 1) * w
+    if other is not None and togo != 1:
+        share *= 1 + 0.9 * (1 - w if change else 1) * min((clock - other) / (1 + clock + other), 0)
     best = max(1.0, share * left)
-    hard = 0.8097 * clock - OVERHEAD
+    hard = 0.8097 * clock - max(OVERHEAD, real_lag)
     if change.get("reserve"):
-        hard = min(hard, clock - OVERHEAD - change["reserve"])
+        hard = min(hard, clock - max(OVERHEAD, real_lag) - change["reserve"])
         best = min(best, max(1.0, hard))
     return best, max(best, min(hard, limit * best)), adjust
 
 
-def replay(data: dict, change: dict) -> tuple[float, float, float, list[float]]:
-    """Doublings bought by a plan, the lowest clock, the mean final clock, and the time per move in steps of ten moves."""
-    won = total = 0.0
-    lowest, final = float("inf"), []
-    used, count = [0.0] * 6, [0] * 6
-    for side in (s for g in data["games"] for s in g):
-        clock, then, now, last = float(data["base"]), None, None, 0
-        for i, (ply, before, spent, *rest) in enumerate(side):
+def patterns(data: dict) -> list[list[tuple[int, float, int]]]:
+    """For every side of every game its moves: ply, time used as a factor of the plan, moves to the time control."""
+    sides = []
+    for side in (s for g in data["games"] for s in g if s):
+        adjust, moves = None, []
+        for ply, before, spent, *rest in side:
             togo = rest[0] if rest else 0
-            if togo > last > 0:
-                clock += data["base"]
-            last = togo
-            old, _, then = plan(before, data["inc"], ply, togo, then, {})
-            new, limit, now = plan(clock, data["inc"], ply, togo, now, {**change, "first": side[0][0]})
-            t = min(max(spent / old * new, 0.3), limit)
-            weight = max(0.5, 1 - i / 60)  # upstream's own plan at 10+0.1 values early moves about this much more
-            won, total = won + weight * math.log2(t / max(spent, 0.3)), total + weight
-            clock += data["inc"] - t
-            lowest = min(lowest, clock)
-            used[min(5, i // 10)] += t
-            count[min(5, i // 10)] += 1
-        final.append(clock)
-    return won / total, lowest, sum(final) / len(final), [u / max(1, c) for u, c in zip(used, count)]
+            planned, _, adjust = plan(before, data["inc"], ply, togo, adjust, {})
+            moves.append((ply, spent / planned, togo))
+        sides.append(moves)
+    return sides
+
+
+class Side:
+    """The clock of one side in a replayed game."""
+
+    def __init__(self, moves: list, base: float, inc: float, change: dict, real_lag: float):
+        self.moves, self.base, self.inc, self.real_lag = moves, base, inc, real_lag
+        self.change = {**change, "first": moves[0][0]} if change else {}
+        self.clock, self.adjust, self.togo, self.used, self.shown = base, None, 0, [], []
+
+    def move(self, other: float | None = None) -> bool:
+        """Play the next move. False if there is none, or if the clock ran out."""
+        if len(self.used) == len(self.moves) or self.clock <= 0:
+            return False
+        ply, factor, togo = self.moves[len(self.used)]
+        if togo > self.togo > 0:
+            self.clock += self.base
+        self.togo = togo
+        planned, limit, self.adjust = plan(self.clock, self.inc, ply, togo, self.adjust, self.change, self.real_lag, other)
+        self.used.append(max(min(factor * planned, limit), 0.3))
+        self.clock -= self.used[-1] + self.real_lag
+        self.shown.append(self.clock)
+        if self.clock > 0:
+            self.clock += self.inc
+        return self.clock > 0
+
+
+def replay(sides: list, base: float, inc: float, change: dict, real_lag: float = 0.0, duel: bool = False) -> dict:
+    """What a plan buys, compared with upstream's."""
+    won, total = [0.0, 0.0], [0.0, 0.0]
+    used, count, lost, lowest, final = [0.0] * 8, [0] * 8, 0, float("inf"), 0.0
+    for n, moves in enumerate(sides):
+        new = Side(moves, base, inc, change, real_lag)
+        old = Side(sides[n ^ 1] if duel else moves, base, inc, {}, real_lag)
+        if duel:  # the sides of one game are next to each other in the list
+            order = (new, old) if new.moves[0][0] < old.moves[0][0] else (old, new)
+            while order[0].move(order[1].clock) and order[1].move(order[0].clock):
+                pass
+        else:
+            while new.move():
+                pass
+            while old.move():
+                pass
+        for i, (x, y) in enumerate(zip(old.used, new.used)):
+            # upstream's own plan at 10+0.1 values early moves about this much more than late ones
+            for k, weight in enumerate((max(0.5, 1 - i / 60), 1.0)):
+                won[k] += weight * math.log2(y / x)
+                total[k] += weight
+        for i, t in enumerate(new.used):
+            used[min(7, i // 10)] += t
+            count[min(7, i // 10)] += 1
+        lost += new.shown[-1] <= 0
+        lowest, final = min(lowest, *new.shown), final + max(0.0, new.shown[-1])
+    return {"early": won[0] / total[0], "even": won[1] / total[1], "lowest": max(0.0, lowest), "final": final / len(sides),
+            "lost": lost, "used": [u / max(1, c) for u, c in zip(used, count)]}
 
 
 def show(a: argparse.Namespace) -> None:
     data = json.loads(file(a.tc).read_text())
     if data["period"]:
         sys.exit("Games with periods keep upstream's plan, there is nothing to compare.")
-    names = ("optimum", "maximum", "horizon", "reserve", "lag")
+    base, inc, _ = parse(a.at or a.tc)
+    names = ("optimum", "maximum", "horizon", "reserve", "lag", "share")
     now = {"lag": 1 if current("tmLag") else OVERHEAD,
-           **{n: current("tm" + n.capitalize()) for n in names[:4]}}
+           **{n: current("tm" + n.capitalize()) for n in names if n != "lag"}}
     lists = [[int(x) for x in getattr(a, n).split(",")] if getattr(a, n) else [now[n]] for n in names]
-    print(f"{len(data['games'])} games at {a.tc}, compared with upstream's plan\n"
-          " optimum maximum horizon reserve lag  doublings  lowest clock  final clock  ms per move, by ten moves")
-    for row in [(1024, 1024, 0, 0, OVERHEAD), *itertools.product(*lists)]:
+    sides = patterns(data)
+    print(f"{len(sides) // 2} games recorded at {a.tc}, replayed at {a.at or a.tc}"
+          + f" with {a.real_lag:g} ms lost per move" * bool(a.real_lag) + ", " + ("against" if a.duel else "compared with")
+          + " upstream's plan\n"
+          " optimum maximum horizon reserve lag share   doublings, early/even  out of time  lowest   final  ms per move, by ten moves")
+    for row in [(1024, 1024, 0, 0, OVERHEAD, 0), *itertools.product(*lists)]:
         change = dict(zip(names, row), fade=a.fade)
-        change["reserve"] = min(change["reserve"], 0.09 * data["base"])
-        won, lowest, final, used = replay(data, change)
-        print("{:8d} {:7d} {:7d} {:7d} {:3d} ".format(*row) + f"{won:+10.3f} {lowest:10.0f} ms {final:9.0f} ms  "
-              + " ".join(f"{u:6.1f}" for u in used))
+        change["reserve"] = min(change["reserve"], 0.09 * base)
+        if row[-2:] == (OVERHEAD, 0) and row[:4] == (1024, 1024, 0, 0):
+            change = {}
+        r = replay(sides, base, inc, change, a.real_lag, a.duel)
+        print("{:8d} {:7d} {:7d} {:7d} {:3d} {:5d} ".format(*row) + f"{r['early']:+12.3f} {r['even']:+10.3f} {r['lost']:12d} "
+              f"{r['lowest']:7.0f} {r['final']:7.0f}  " + " ".join(f"{u:6.1f}" for u in r["used"]))
 
 
 def main() -> None:
@@ -211,7 +275,11 @@ def main() -> None:
     q.add_argument("--maximum", help="factor on the longest time, 1024 = 1")
     q.add_argument("--horizon", help="least number of moves to plan ahead")
     q.add_argument("--reserve", help="ms that stay on the clock")
-    q.add_argument("--lag", help="ms that a move is expected to lose, upstream 10")
+    q.add_argument("--lag", help="ms that a move is expected to lose on top of the measured lag, or 10 for upstream's fixed overhead")
+    q.add_argument("--share", help="share of the clock for a move without an increment, 1024 = 1, or 0 for upstream's, which grows with the time")
+    q.add_argument("--at", help="replay at this time control instead, for example 60+0")
+    q.add_argument("--real-lag", type=float, default=0.0, help="ms that every move really loses")
+    q.add_argument("--duel", action="store_true", help="play against upstream's plan, with both clocks known to both")
     q.add_argument("--no-fade", dest="fade", action="store_false", help="apply the factors at any time per move")
     q.set_defaults(f=show)
     a = p.parse_args()
