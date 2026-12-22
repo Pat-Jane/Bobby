@@ -113,18 +113,25 @@ void TimeManagement::init(Search::LimitsType& limits,
     const i64       scaleFactor = useNodesTime ? npmsec : 1;
     const TimePoint scaledTime  = std::max(TimePoint(1), limits.time[us] / scaleFactor);
 
+    // Bobby has a time plan of its own for games with an increment. Without one, late moves live on
+    // the time that upstream sets aside, and upstream's plan is the better one. From an increment of
+    // half a percent of the clock on Bobby's plan applies in full, and below the two are blended.
+    const bool   adaptive = Adaptive::Enabled && limits.movestogo == 0;
+    const double refill =
+      adaptive ? std::min(200.0 * limits.inc[us] / std::max(limits.time[us], TimePoint(1)), 1.0)
+               : 0;
+
     // Maximum move horizon
     int mtg = limits.movestogo ? std::min(limits.movestogo, 50) : 50;
 
     // If less than one second, gradually reduce mtg.
     // In cyclic time controls we keep the actual movestogo as horizon.
     if (scaledTime < 1000 && limits.movestogo == 0)
-        mtg = std::max(int(scaledTime * 0.05), Adaptive::Enabled ? Adaptive::tmHorizon : 0);
+        mtg = std::max(int(scaledTime * 0.05), int(Adaptive::tmHorizon * refill));
 
-    // Bobby: Move Overhead is a worst case. Measure what a move really loses outside the search,
-    // and plan the coming moves with that. The limit for this move keeps the full overhead.
-    const bool adaptive        = Adaptive::Enabled && limits.movestogo == 0;
-    TimePoint  plannedOverhead = moveOverhead;
+    // Move Overhead is a worst case. Measure what a move really loses outside the search, and plan
+    // the coming moves with that. The limit for this move keeps the full overhead.
+    TimePoint plannedOverhead = moveOverhead;
 
     if (adaptive && Adaptive::tmLag)
     {
@@ -137,8 +144,8 @@ void TimeManagement::init(Search::LimitsType& limits,
 
         if (lagSamples)
         {
-            plannedOverhead = TimePoint(lag) + scaleFactor;
-            moveOverhead    = std::max(moveOverhead, TimePoint(lag));
+            plannedOverhead += TimePoint((TimePoint(lag) + scaleFactor - moveOverhead) * refill);
+            moveOverhead = std::max(moveOverhead, TimePoint(lag));
         }
     }
 
@@ -153,19 +160,7 @@ void TimeManagement::init(Search::LimitsType& limits,
     {
         // Extra time according to timeLeft
         if (originalTimeAdjust < 0)
-        {
             originalTimeAdjust = 0.3272 * std::log10(double(timeLeft) / scaleFactor) - 0.4141;
-
-            // Bobby: upstream sets 52 times the Move Overhead aside, and late moves live on that
-            // when no increment refills the clock. Bobby plans with all of its time, so it has to
-            // take less of it for each move then.
-            if (adaptive)
-            {
-                const double refill =
-                  std::min(100.0 * limits.inc[us] / std::max(limits.time[us], TimePoint(1)), 1.0);
-                originalTimeAdjust *= refill + (1 - refill) * Adaptive::tmShare / 1024.0;
-            }
-        }
 
         // Calculate time constants based on current time left.
         double logTimeInSec = std::log10(scaledTime / 1000.0);
@@ -186,8 +181,8 @@ void TimeManagement::init(Search::LimitsType& limits,
         maxScale = 1.3 + 0.11 * mtg;
     }
 
-    // Bobby: with very little time per move, spend it earlier. The later moves then live on the
-    // increment, so this needs one. The plan can be zero or less when the clock is nearly empty.
+    // Bobby: with very little time per move, spend it earlier, and let the later moves live on the
+    // increment. The plan can be zero or less when the clock is nearly empty.
     double slowDown = 0.9;
 
     if (adaptive)
@@ -221,12 +216,12 @@ void TimeManagement::init(Search::LimitsType& limits,
     optimumTime      = TimePoint(std::max(1.0, optScale * timeLeft));
 
     // Planning closer to the end of the clock needs a reserve for the hiccups of a computer
-    if (adaptive && Adaptive::tmReserve)
+    if (refill > 0 && Adaptive::tmReserve)
     {
         longestTime = std::max(longestTime, limits.time[us]);
 
         const double reserve =
-          std::min(double(Adaptive::tmReserve * scaleFactor), 0.09 * double(longestTime));
+          refill * std::min(double(Adaptive::tmReserve * scaleFactor), 0.09 * double(longestTime));
         hardLimit   = std::min(hardLimit, limits.time[us] - moveOverhead - reserve);
         optimumTime = std::min(optimumTime, TimePoint(std::max(1.0, hardLimit)));
     }

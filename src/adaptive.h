@@ -214,15 +214,13 @@ constexpr int DeepNodes    = 21 * 256;  // 2 million
 constexpr double ShallowMs = 12;
 constexpr double DeepMs    = 120;
 
-// Time management at any time control without periods: the least number of moves to plan ahead
-// when short of time, the milliseconds that are never touched, whether to plan with the measured
-// lag of the clock, and a factor in 1/1024 on the share of the clock that a move gets in games
-// without an increment. Upstream's values are 0, 0, 0 and 1024.
+// Time management at time controls with an increment: the least number of moves to plan ahead
+// when short of time, the milliseconds that are never touched, and whether to plan with the
+// measured lag of the clock. Upstream's value is 0 for all of them.
 #define ADAPTIVE_CLOCK(X) \
     X(tmHorizon, 25, 0, 50) \
     X(tmReserve, 90, 0, 400) \
-    X(tmLag, 1, 0, 1) \
-    X(tmShare, 768, 256, 1600)
+    X(tmLag, 1, 0, 1)
 
 // Fixed point log2: exact at powers of two, linear in between. Integer arithmetic keeps
 // the search reproducible on every platform.
