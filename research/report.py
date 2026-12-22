@@ -97,8 +97,11 @@ def seconds(x: dict) -> float:
 
 def verification(xs: list[dict]) -> list[dict]:
     """Finished matches of a release against Stockfish, by opponent and length. Their ids start with V.
-    A match that is still running is left out: its length was fixed so that nobody can stop at a good moment."""
-    rows = [x for x in xs if x["id"].startswith("V") and x["kind"] == "match" and x["status"] == "done"]
+    A match that is still running is left out: its length was fixed so that nobody can stop at a good moment.
+    So is one that led to a change of the engine, because it did not measure the released one. BENCHMARKS.md
+    has to mention those in its text."""
+    rows = [x for x in xs if x["id"].startswith("V") and x["kind"] == "match" and x["status"] == "done"
+            and x.get("decision") != "rejected"]
     return sorted(rows, key=lambda x: (reference(x) != "sf-dev", x["variant"] != "standard", x["threads"], seconds(x), not x.get("node_clock")))
 
 
@@ -106,8 +109,9 @@ def joined(parts: list[str]) -> str:
     return parts[0] if len(parts) == 1 else ", ".join(parts[:-1]) + " and " + parts[-1]
 
 
-def sentence(rows: list[dict]) -> str:
-    """All results in words, for the top of the documents."""
+def sentence(rows: list[dict], short: bool = False) -> str:
+    """The results in words, for the top of the documents. The short one leaves out matches under other
+    conditions, and belongs right above the chart that shows them."""
     out = []
     for name, who in (("sf-dev", "the Stockfish version it is based on"), ("sf19", "Stockfish 19")):
         told = [x for x in rows if reference(x) == name]
@@ -116,7 +120,7 @@ def sentence(rows: list[dict]) -> str:
         if main:
             out.append(f"Against {who}, Bobby scored " + joined([f"{result_text(x)} at {x['limit']}" for x in main])
                        + f", in {grouped(sum(stats(x)['games'] for x in main))} games.")
-        if other:
+        if other and not short:
             words = {2: "two", 4: "four", 8: "eight"}
             what = lambda x: joined([w for w in (
                 "" if x.get("node_clock") else "with a real clock",
@@ -334,7 +338,7 @@ def main() -> None:
         "benchmarks": put((elo_html(v) + "\n" + table_html(v) if v else "")
                           + ("\n" + speed_html(speed) if speed else "")),
         "research": put(research_html(xs)),
-        "summary": f'<p class="sub">{html.escape(sentence(v))}</p>',
+        "summary": f'<p class="sub">{html.escape(sentence(v, short=True))}</p>',
         "targets": targets_html(v),
     })
     for doc in ("README.md", "BENCHMARKS.md", "RESEARCH.md", f"docs/releases/{version()}.md"):

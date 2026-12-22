@@ -8,11 +8,11 @@ First release, based on Stockfish `358d1948` of the same day. Bench 2586089.
 
 ### Engine
 
-- A different time plan for games without periods, which matters below about five seconds per side. Bobby measures how much time a move loses outside the search and plans with that. Stockfish plans to lose the whole `Move Overhead`, 10 ms by default, on each of the next 50 moves.
-- Up to 12 ms per move, Bobby spends one and a half times the planned time as long as there is an increment to live on later. The factor fades out towards 120 ms.
+- A different time plan for games with an increment, which matters below about five seconds per side. Bobby measures how much time a move loses outside the search and plans with that. Stockfish plans to lose the whole `Move Overhead`, 10 ms by default, on each of the next 50 moves.
+- Up to 12 ms per move, Bobby spends one and a half times the planned time, since later moves can live on the increment. The factor fades out towards 120 ms.
 - With less than half a second left, it still plans at least 25 moves ahead, and it keeps up to 90 ms on the clock as a reserve.
-- Without an increment, a move gets three quarters of the share of the clock that Stockfish gives it. Bobby plans with all of its time, and the late moves would otherwise get too little.
 - Where Bobby spends early on purpose, it does not slow down for being behind on the clock.
+- Games without an increment, and those with a number of moves per period, keep Stockfish's plan.
 - 148 constants of the search can take a second value for small searches. It applies in full up to 65,536 nodes and fades out at two million. One constant has earned a second value so far: null moves are tried at a margin of 300 instead of 368.
 - New UCI option `Adaptive Search`. Switched off, the engine searches and uses its clock exactly like the Stockfish version it is based on.
 - The `compiler` command prints which Stockfish commit the engine is derived from.

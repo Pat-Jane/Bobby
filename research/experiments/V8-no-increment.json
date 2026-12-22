@@ -1,0 +1,81 @@
+{
+  "id": "V8-no-increment",
+  "kind": "match",
+  "title": "A time plan of Bobby's own without an increment, at 15+0",
+  "status": "done",
+  "decision": "rejected",
+  "hypothesis": "",
+  "candidate": {
+    "name": "bobby-bc",
+    "commit": "cd6b8efc5d",
+    "dirty": "",
+    "source_tree": "680d373bd901138b20d7905ac4fb3e7aeec01110",
+    "bench": 2586089,
+    "compiler": "clang",
+    "compiler_version": "clang version 23.1.8 (https://github.com/msys2/MINGW-packages 76c1cbab809b8c8bc3e32456db51b6da69fe1d60)",
+    "arch": "x86-64-avx512icl",
+    "pgo": true,
+    "extra": "",
+    "patch": "both-clocks.patch 3dd7e43e",
+    "network": "nn-f12a5c2e781c.nnue",
+    "sha256": "be966d38cb99a6857609739e61bc32d8a27ca3e64458efefa8dbef68271b50af"
+  },
+  "reference": {
+    "name": "sf-dev-bc",
+    "commit": "358d194869",
+    "dirty": "",
+    "source_tree": "5e97aea29e240c85ac358d01741ae4cb5727228c",
+    "bench": 2363272,
+    "compiler": "clang",
+    "compiler_version": "clang version 23.1.8 (https://github.com/msys2/MINGW-packages 76c1cbab809b8c8bc3e32456db51b6da69fe1d60)",
+    "arch": "x86-64-avx512icl",
+    "pgo": true,
+    "extra": "",
+    "patch": "both-clocks.patch 3dd7e43e",
+    "network": "nn-f12a5c2e781c.nnue",
+    "sha256": "5c33b60fe9309d994d73ae6f5fafd205def84b4a3aca904e9806c25706e38e26"
+  },
+  "options_candidate": {},
+  "options_reference": {},
+  "limit": "15+0",
+  "node_clock": true,
+  "both_clocks": true,
+  "threads": 1,
+  "hash": 16,
+  "book": "holdout",
+  "opening_offset": 60000,
+  "variant": "standard",
+  "max_games": 500,
+  "chunk": 100,
+  "concurrency": 5,
+  "hardware": {
+    "cpu": "AMD Ryzen 7 7800X3D 8-Core Processor",
+    "logical_cores": 8,
+    "os": "win32"
+  },
+  "created": "2026-12-22T03:38:20Z",
+  "updated": "2026-12-22T04:53:16Z",
+  "seconds": 4495.5,
+  "penta": [
+    0,
+    67,
+    138,
+    45,
+    0
+  ],
+  "wld": [
+    105,
+    127,
+    268
+  ],
+  "issues": {},
+  "result": {
+    "games": 500,
+    "elo": -15.297,
+    "ci95": 14.3243,
+    "nelo": -32.5829,
+    "nelo_ci95": 30.4541,
+    "los": 0.018
+  },
+  "conclusion": "The whole interval lies below zero, so the plan was removed. Without an increment, late moves live on the time that upstream sets aside. This plan used that time as well and took three quarters of upstream's share for each move. Replayed clocks gave it 0 to 4% more nodes per move than upstream's plan, but a fifth less for each of the first thirty moves and more for the later ones. That was expected to come to the same, and it did not: time seems to be worth more early in the game. The rule that decided this was set after the first 100 games: a score below zero after all 500 removes the plan. Version 0.1.0 uses upstream's plan without an increment. V10 repeats the match with it."
+}

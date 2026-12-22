@@ -42,7 +42,7 @@ The script picks the build for your processor, verifies its checksum and prints 
 
 ## What is different
 
-- **A time plan for short games.** Stockfish sets 10 ms aside for delays on each of the next 50 moves. Bobby measures what a move really loses, plans with that, and keeps a small reserve instead. With an increment it also spends more on the early moves. The effect is large at one second per side and fades out above five. [Time management](docs/TIME_MANAGEMENT.md)
+- **A time plan for short games with an increment.** Stockfish sets 10 ms aside for delays on each of the next 50 moves. Bobby measures what a move really loses, plans with that, and keeps a small reserve instead. It also spends more on the early moves. The effect is large at one second per side and fades out above five. Without an increment the plan is Stockfish's. [Time management](docs/TIME_MANAGEMENT.md)
 - **Budget-adaptive search.** 148 constants of the search can take a second value while a search is small. Before every iteration Bobby blends the two by the logarithm of the nodes searched so far, and from two million nodes on it uses only Stockfish's values. About a hundred changes were tested, and one constant has earned its second value. [Adaptive search](docs/ADAPTIVE_SEARCH.md)
 - **An off switch.** `setoption name Adaptive Search value false` gives back Stockfish's search and time plan, node for node. A test checks that on every build.
 - **A research lab.** The tools that found the values are in the repository, with the record of every experiment, including those that failed. One command continues the work.

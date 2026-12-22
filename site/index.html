@@ -175,7 +175,7 @@ pieces  threats  pawns
       <div>
         <h2>Measured against Stockfish, on equal terms.</h2>
         <!-- summary:start -->
-<p class="sub">Against the Stockfish version it is based on, Bobby scored +21.1 ± 6.6 Elo at 1+0.01 and +15.3 ± 7.7 Elo at 2+0.02, in 5,000 games. Other matches gave +32.5 ± 15.0 Elo with a real clock at 1+0.01, +9.4 ± 11.4 Elo with two threads at 2+0.02 and +36.6 ± 15.1 Elo in Chess960 at 1+0.01, in 2,000 games. Against Stockfish 19, Bobby scored +34.5 ± 11.9 Elo at 1+0.01, in 1,000 games.</p>
+<p class="sub">Against the Stockfish version it is based on, Bobby scored +21.1 ± 6.6 Elo at 1+0.01 and +15.3 ± 7.7 Elo at 2+0.02, in 5,000 games. Against Stockfish 19, Bobby scored +34.5 ± 11.9 Elo at 1+0.01, in 1,000 games.</p>
 <!-- summary:end -->
       </div>
     </div>
@@ -248,6 +248,7 @@ pieces  threats  pawns
 <tr><td class="m"><a href="https://github.com/__OWNER__/Bobby/blob/main/research/experiments/V7-real-clock.json">V7</a></td><td><b>Bobby 0.1.0 against its upstream version at 1+0.01 with a real clock</b></td><td class="m">1+0.01 real clock</td><td class="n">600</td><td class="n">+32.5 ± 15.0 Elo</td><td class="n">measured</td></tr>
 <tr><td class="m"><a href="https://github.com/__OWNER__/Bobby/blob/main/research/experiments/V4-threads.json">V4</a></td><td><b>Bobby 0.1.0 against its upstream version with two threads</b></td><td class="m">2+0.02 in nodes</td><td class="n">288</td><td class="n">−20.5 ± 22.7 Elo</td><td class="n">flawed, see V9</td></tr>
 <tr><td class="m"><a href="https://github.com/__OWNER__/Bobby/blob/main/research/experiments/V9-threads.json">V9</a></td><td><b>Bobby 0.1.0 against its upstream version with two threads</b></td><td class="m">2+0.02 in nodes</td><td class="n">1,000</td><td class="n">+9.4 ± 11.4 Elo</td><td class="n">measured</td></tr>
+<tr><td class="m"><a href="https://github.com/__OWNER__/Bobby/blob/main/research/experiments/V8-no-increment.json">V8</a></td><td><b>A time plan of Bobby&#x27;s own without an increment, at 15+0</b></td><td class="m">15+0 in nodes</td><td class="n">500</td><td class="n">−15.3 ± 14.3 Elo</td><td class="n">dropped</td></tr>
 </tbody></table></div>
 <!-- research:end -->
     </div>
@@ -275,7 +276,7 @@ pieces  threats  pawns
         <div>
           <h3>First release, experimental</h3>
           <ul>
-            <li>A time plan for short games that follows the measured lag of the clock</li>
+            <li>A time plan for short games with an increment that follows the measured lag of the clock</li>
             <li>148 search constants that can take a second value in small searches, and the first one that does</li>
             <li>The option Adaptive Search, which switches both off and gives back Stockfish</li>
             <li>A lab for experiments, with the record of everything tried so far</li>

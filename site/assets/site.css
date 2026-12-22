@@ -179,6 +179,8 @@ td.m { font: 400 12.5px/1.72 var(--mono); }
 .chart figcaption { margin-top: 16px; font: 400 12px/1.6 var(--mono); color: var(--faint); max-width: 760px; }
 .body h3.sect { margin: 72px 0 26px; }
 .log td { padding-top: 11px; padding-bottom: 11px; }
+.log td.m { white-space: nowrap; }
+.log td:nth-child(5) { white-space: normal; text-wrap: balance; max-width: 232px; }
 .log a, .files a { border-bottom: 1px solid var(--line-strong); color: var(--ink); transition: border-color .2s; }
 .log a:hover, .files a:hover { border-color: var(--ink); }
 .files td:first-child { width: 128px; }

@@ -42,6 +42,7 @@ This works through [`research/queue.txt`](research/queue.txt) from top to bottom
 | [V7](research/experiments/V7-real-clock.json) | Bobby 0.1.0 against its upstream version at 1+0.01 with a real clock | 1+0.01 real clock | 600 | +32.5 ± 15.0 Elo | measured |
 | [V4](research/experiments/V4-threads.json) | Bobby 0.1.0 against its upstream version with two threads | 2+0.02 in nodes | 288 | −20.5 ± 22.7 Elo | flawed, see V9 |
 | [V9](research/experiments/V9-threads.json) | Bobby 0.1.0 against its upstream version with two threads | 2+0.02 in nodes | 1,000 | +9.4 ± 11.4 Elo | measured |
+| [V8](research/experiments/V8-no-increment.json) | A time plan of Bobby's own without an increment, at 15+0 | 15+0 in nodes | 500 | −15.3 ± 14.3 Elo | dropped |
 <!-- experiments:end -->
 
 Each row links to its record: the engines with their source revision and checksum, compiler, hardware, limits, openings, settings and the results by pair of games. Where an experiment tested an expectation, the record states it as it was written before the first game.
@@ -83,9 +84,9 @@ Stockfish's commit messages publish the results of tests that failed as well as 
 | :-- | --: | --: | --: | --: | --: | --: | --: |
 | Score that Bobby can expect | 53.0% | 55.2% | 56.0% | 55.6% | 54.2% | 53.7% | 53.0% |
 
-Up to move 30 Bobby spends more time than Stockfish and gains. After that it spends less and gives half of the gain back. Each step divided by the difference in time gives the value of doubling the time of one move. It is 0.35 ± 0.06 percent of a point in moves 1 to 10, 0.38 ± 0.12 in moves 11 to 20, 0.31 ± 0.18 in moves 31 to 40 and 0.56 ± 0.13 in moves 41 to 50. Nothing suggests that early moves matter more.
+Up to move 30 Bobby spends more time than Stockfish and gains. After that it spends less and gives half of the gain back. Each step divided by the difference in time gives the value of doubling the time of one move. It is 0.35 ± 0.06 percent of a point in moves 1 to 10, 0.38 ± 0.12 in moves 11 to 20, 0.31 ± 0.18 in moves 31 to 40 and 0.56 ± 0.13 in moves 41 to 50. Nothing in these numbers suggests that early moves matter more.
 
-If time is worth the same everywhere, the best plan is an even one, apart from games that end early. This gives an upper limit for what any time plan can gain. Bobby is close to it in games of one and two seconds with an increment, and [Stockfish is close to it from five seconds on](docs/TIME_MANAGEMENT.md#how-much-is-left).
+The match V8 does. At 15+0 Bobby had less time than Stockfish for each of the first thirty moves and more for the later ones. If time were worth the same everywhere, that would have come to the same, but Bobby scored −15.3 ± 14.3 Elo. The two results disagree, and [the best time plan depends on the answer](docs/TIME_MANAGEMENT.md#how-much-is-left). [`worth.py`](research/worth.py) measures it directly.
 
 ## Ideas that did not work
 
@@ -96,6 +97,8 @@ Kept here so that nobody has to repeat them without knowing.
 **Going back to older constants.** The table above suggests a simple source of values for short searches: the ones upstream had before it tuned for long games. [`lineage.py`](research/lineage.py) follows about 170 constants through the twelve joint tunes since January 2025, even where the code around them changed. With all twelve taken back, 200 games at 1+0.01 gave −49 ± 37 Elo. The code has been rewritten between the tunes, and its constants belong together.
 
 **Scaling recorded clocks up.** Games of 15 seconds or a minute take long to record, so games at 5+0 were replayed at 60+0. On paper, a plan that gives every move the same share of the clock then had 15 to 30% more nodes per move than Stockfish's. In real games at 60+0 (D2) it ended with half of its minute unused and stood at −19 ± 40 Elo when the match was stopped after 56 games. A move uses 1.7 times its plan at 5+0 and 1.3 times at 15+0, because longer searches settle on a move sooner. The replay had assumed the same factor for both. Stockfish's plan makes up for this effect, and most of the flaw that the replay had found in it does not exist. The tool now contains a curve for it, fitted to 44,000 recorded moves, and predicts the clocks of games it has not seen.
+
+**A time plan without an increment.** Bobby's plan uses the time that Stockfish sets aside for delays. In games without an increment the late moves need that time, so for a while Bobby took three quarters of Stockfish's share for each move there. Replays gave it as many nodes per move as Stockfish's plan at 5+0 and 15+0, and a few more at 60+0. In games at 15+0 it scored −15.3 ± 14.3 Elo (V8). Version 0.1.0 uses Stockfish's plan when there is no increment.
 
 **A model of all constants at once.** [`surface.py`](research/surface.py) fits one model, the Elo of a setting, to every pair of games played so far, and plays the next pair where the best setting may still be. After 286 pairs with 44 directions (J1) its predictions were compared with games that it had not seen. They had nothing to do with the results. The effects of single constants are a few Elo, and a few thousand games cannot tell them apart, however cleverly they are combined.
 

@@ -21,9 +21,10 @@ lab speed bobby sf19 sf-dev --rounds 10 --id SPEED-1 --title "Nodes per second o
 lab match V2-bullet bobby sf-dev --tc 2+0.02 --node-clock --games 2000 --book holdout --offset 10000 --concurrency 7 --chunk 200 --title "Bobby 0.1.0 against its upstream version at 2+0.02"
 lab match V7-real-clock bobby sf-dev --tc 1+0.01 --games 600 --book holdout --offset 50000 --concurrency 4 --chunk 100 --title "Bobby 0.1.0 against its upstream version at 1+0.01 with a real clock"
 lab match V9-threads bobby sf-dev --tc 2+0.02 --node-clock --threads 2 --games 1000 --book holdout --offset 32000 --concurrency 4 --chunk 100 --title "Bobby 0.1.0 against its upstream version with two threads"
-lab match V8-no-increment bobby-bc sf-dev-bc --tc 15+0 --node-clock --both-clocks --games 500 --book holdout --offset 60000 --concurrency 5 --chunk 100 --title "Bobby 0.1.0 against its upstream version at 15+0"
 lab match V6-blitz bobby sf-dev --tc 10+0.1 --node-clock --games 500 --book holdout --offset 40000 --concurrency 5 --chunk 100 --title "Bobby 0.1.0 against its upstream version at 10+0.1"
+lab match V10-no-increment bobby-bc sf-dev-bc --tc 15+0 --node-clock --both-clocks --games 500 --book holdout --offset 62000 --concurrency 5 --chunk 100 --title "Bobby 0.1.0 against its upstream version at 15+0"
 
 # --- Next questions ---
 
+worth run W1 --engine sf-dev --nodes 20000 --pairs 4000 --title "What is more time worth at each stage of a game?"
 lab sprt X1-extend bobby-lab bobby-lab --tc 1+0.01 --node-clock --opt doubleBase=-24 --opt tripleBase=30 --games 20000 --book screen --offset 310000 --concurrency 7 --chunk 200 --title "Extend singular moves more readily in small searches" --why "Lower thresholds for double and triple extensions scored above zero in S2, S3, K2 and K3, together +5.7 +/- 6.6 Elo."
