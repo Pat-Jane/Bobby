@@ -228,15 +228,16 @@ def elo_svg(rows: list[dict], dark: bool) -> str:
 # --------------------------------------------------------------------------- tables
 
 def table_html(rows: list[dict]) -> str:
-    out = ['<div class="scroll"><table><thead><tr><th>Time control</th><th>Against</th><th class="n">Games</th>'
+    out = ['<div class="scroll"><table class="results"><thead><tr><th>Time control</th><th>Against</th><th class="n">Games</th>'
            '<th class="n">Won</th><th class="n">Drawn</th><th class="n">Lost</th><th class="n">Score</th>'
            '<th class="n">Elo, 95%</th><th class="n">Superiority</th></tr></thead><tbody>']
     for x in rows:
         s, (w, l, d) = stats(x), x["wld"]
         cond = condition(x) + (f", {setup(x)}" if setup(x) != "1 thread" else "")
-        out.append(f'<tr><td class="m"><b>{cond}</b></td><td>{opponent(x)}</td><td class="n">{grouped(s["games"])}</td>'
+        other = "" if reference(x) == "sf-dev" else ' class="other"'  # phones show the opponent only there
+        out.append(f'<tr{other}><td class="m"><b>{cond}</b></td><td>{opponent(x)}</td><td class="n">{grouped(s["games"])}</td>'
                    f'<td class="n">{grouped(w)}</td><td class="n">{grouped(d)}</td><td class="n">{grouped(l)}</td>'
-                   f'<td class="n">{100 * s["score"]:.1f}%</td><td class="n"><b>{signed(s["elo"])}</b> \u00b1 {s["ci95"]:.1f}</td>'
+                   f'<td class="n">{100 * s["score"]:.1f}%</td><td class="n"><b>{signed(s["elo"])}</b>\u00a0\u00b1\u00a0{s["ci95"]:.1f}</td>'
                    f'<td class="n">{html.escape(likelihood(s["los"]))}</td></tr>')
     return "\n".join(out + ["</tbody></table></div>"])
 
@@ -353,7 +354,7 @@ def main() -> None:
         "benchmarks": put((elo_html(v) + "\n" + table_html(v) if v else "")
                           + ("\n" + speed_html(speed) if speed else "")),
         "research": put(research_html(xs)),
-        "summary": f'<p class="sub">{html.escape(sentence(v, short=True))}</p>',
+        "summary": f'<p class="sub">{html.escape(together(sentence(v, short=True)))}</p>',
         "targets": targets_html(v),
     })
     for doc in ("README.md", "BENCHMARKS.md", "RESEARCH.md", f"docs/releases/{version()}.md"):

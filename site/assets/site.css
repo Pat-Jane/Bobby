@@ -282,7 +282,19 @@ td.m { font: 400 12.5px/1.72 var(--mono); }
   .elo .scale { grid-template-columns: 1fr; }
   .elo .scale div:first-child, .elo .scale div:last-child { display: none; }
   .elo em { white-space: normal; width: max-content; max-width: 260px; text-align: center; }
-  .files thead { display: none; }
+  .files thead, .results thead { display: none; }
+  .results tr { display: flex; flex-wrap: wrap; justify-content: space-between; padding: 13px 0; border-bottom: 1px solid var(--line); }
+  .results tr:first-child { border-top: 1px solid var(--line-strong); }
+  .results td { padding: 0; border: 0; order: 3; font: 400 12px/1.72 var(--mono); }
+  .results td:nth-child(1) { order: 0; width: 62%; font-size: 12.5px; }
+  .results td:nth-child(8) { order: 1; width: 38%; font-size: 12.5px; }
+  .results td:nth-child(2), .results td:nth-child(7), .results td:nth-child(9) { display: none; }
+  .results .other td:nth-child(2) { display: block; width: 100%; order: 2; }
+  .results td:nth-child(2)::before { content: "against "; }
+  .results td:nth-child(3)::after { content: " games"; }
+  .results td:nth-child(4)::before { content: "won "; }
+  .results td:nth-child(5)::before { content: "drawn "; }
+  .results td:nth-child(6)::before { content: "lost "; }
   .files tr { display: grid; grid-template-columns: 96px minmax(0, 1fr); padding: 13px 0; border-bottom: 1px solid var(--line); }
   .files tr:first-child { border-top: 1px solid var(--line-strong); }
   .files td { padding: 0; border: 0; }
