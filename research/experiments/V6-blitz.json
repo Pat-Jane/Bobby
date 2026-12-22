@@ -1,0 +1,80 @@
+{
+  "id": "V6-blitz",
+  "kind": "match",
+  "title": "Bobby 0.1.0 against its upstream version at 10+0.1",
+  "status": "done",
+  "decision": "completed",
+  "hypothesis": "",
+  "candidate": {
+    "name": "bobby",
+    "commit": "aac61e763b",
+    "dirty": "",
+    "source_tree": "adc318301f1c0f7057b57ffdbaacb77f94e576a0",
+    "bench": 2586089,
+    "compiler": "clang",
+    "compiler_version": "clang version 23.1.8 (https://github.com/msys2/MINGW-packages 76c1cbab809b8c8bc3e32456db51b6da69fe1d60)",
+    "arch": "x86-64-avx512icl",
+    "pgo": true,
+    "extra": "",
+    "patch": "",
+    "network": "nn-f12a5c2e781c.nnue",
+    "sha256": "084d187c107deb05533ad1bcb2e86163cd937f044eeef02bdc49518d375acfbb"
+  },
+  "reference": {
+    "name": "sf-dev",
+    "commit": "358d194869",
+    "dirty": "",
+    "source_tree": "",
+    "bench": 2363272,
+    "compiler": "clang",
+    "compiler_version": "clang version 23.1.8 (https://github.com/msys2/MINGW-packages 76c1cbab809b8c8bc3e32456db51b6da69fe1d60)",
+    "arch": "x86-64-avx512icl",
+    "pgo": true,
+    "extra": "",
+    "patch": "",
+    "network": "nn-f12a5c2e781c.nnue",
+    "sha256": "11c4838831ce39c0175fb0e165827a8439f7116450673e45d39d8786b8264b33"
+  },
+  "options_candidate": {},
+  "options_reference": {},
+  "limit": "10+0.1",
+  "node_clock": true,
+  "threads": 1,
+  "hash": 16,
+  "book": "holdout",
+  "opening_offset": 40000,
+  "variant": "standard",
+  "max_games": 500,
+  "chunk": 100,
+  "concurrency": 5,
+  "hardware": {
+    "cpu": "AMD Ryzen 7 7800X3D 8-Core Processor",
+    "logical_cores": 8,
+    "os": "win32"
+  },
+  "created": "2026-12-22T05:08:08Z",
+  "updated": "2026-12-22T06:26:31Z",
+  "seconds": 4703.3,
+  "penta": [
+    0,
+    56,
+    130,
+    64,
+    0
+  ],
+  "wld": [
+    131,
+    123,
+    246
+  ],
+  "issues": {},
+  "result": {
+    "games": 500,
+    "elo": 5.5594,
+    "ci95": 14.9164,
+    "nelo": 11.3593,
+    "nelo_ci95": 30.4541,
+    "los": 0.7676
+  },
+  "conclusion": "The interval includes zero, so the match does not settle whether Bobby is ahead at ten seconds per side. A small lead was expected: at this time control its time plan gives about 1% more nodes per move, and the values for small searches are half faded out."
+}

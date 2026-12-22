@@ -43,6 +43,7 @@ This works through [`research/queue.txt`](research/queue.txt) from top to bottom
 | [V4](research/experiments/V4-threads.json) | Bobby 0.1.0 against its upstream version with two threads | 2+0.02 in nodes | 288 | −20.5 ± 22.7 Elo | flawed, see V9 |
 | [V9](research/experiments/V9-threads.json) | Bobby 0.1.0 against its upstream version with two threads | 2+0.02 in nodes | 1,000 | +9.4 ± 11.4 Elo | measured |
 | [V8](research/experiments/V8-no-increment.json) | A time plan of Bobby's own without an increment, at 15+0 | 15+0 in nodes | 500 | −15.3 ± 14.3 Elo | dropped |
+| [V6](research/experiments/V6-blitz.json) | Bobby 0.1.0 against its upstream version at 10+0.1 | 10+0.1 in nodes | 500 | +5.6 ± 14.9 Elo | measured |
 <!-- experiments:end -->
 
 Each row links to its record: the engines with their source revision and checksum, compiler, hardware, limits, openings, settings and the results by pair of games. Where an experiment tested an expectation, the record states it as it was written before the first game.

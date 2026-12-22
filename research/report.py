@@ -116,7 +116,7 @@ def joined(parts: list[str]) -> str:
 def sentence(rows: list[dict], short: bool = False) -> str:
     """The results in words, for the top of the documents. The short one leaves out matches under other
     conditions, and belongs right above the chart that shows them."""
-    out = []
+    out, unsettled = [], []
     for name, who in (("sf-dev", "the Stockfish version it is based on"), ("sf19", "Stockfish 19")):
         told = [x for x in rows if reference(x) == name]
         plain = lambda x: x.get("node_clock") and x["threads"] == 1 and x["variant"] == "standard"
@@ -132,6 +132,10 @@ def sentence(rows: list[dict], short: bool = False) -> str:
                 "" if x["variant"] == "standard" else "in Chess960") if w])
             text = joined([f"{result_text(x)} {what(x)} at {x['limit']}" for x in other])
             out.append(f"Other matches gave {text}, in {grouped(sum(stats(x)['games'] for x in other))} games.")
+            unsettled += [what(x) for x in other if abs(stats(x)["elo"]) < stats(x)["ci95"]]
+        unsettled = [f"at {x['limit']}" for x in main if abs(stats(x)["elo"]) < stats(x)["ci95"]] + unsettled
+    if unsettled:
+        out.append(f"The match{'es' * (len(unsettled) > 1)} {joined(unsettled)} did not settle which engine is stronger.")
     return " ".join(out)
 
 
