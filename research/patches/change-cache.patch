@@ -1,0 +1,461 @@
+diff --git a/src/nnue/nnue_accumulator.cpp b/src/nnue/nnue_accumulator.cpp
+index 11b29bf4..00c116d3 100644
+--- a/src/nnue/nnue_accumulator.cpp
++++ b/src/nnue/nnue_accumulator.cpp
+@@ -21,6 +21,7 @@
+ #include <algorithm>
+ #include <array>
+ #include <cassert>
++#include <cstdlib>
+ #include <new>
+ #include <type_traits>  // IWYU pragma: keep
+ 
+@@ -45,7 +46,16 @@ void update_accumulator_incremental(Color                     perspective,
+                                     const Square              ksq,
+                                     int                       psqBlock,
+                                     AccumulatorState&         target_state,
+-                                    const AccumulatorState&   computed);
++                                    const AccumulatorState&   computed,
++                                    i16*                      sum);
++
++void update_accumulator_cached(Color                     perspective,
++                               const FeatureTransformer& featureTransformer,
++                               Square                    ksq,
++                               int                       psqBlock,
++                               AccumulatorState&         target_state,
++                               const AccumulatorState&   computed,
++                               ChangeCache&              changes);
+ 
+ void update_accumulator_incremental_both(const FeatureTransformer& featureTransformer,
+                                          Square                    white_ksq,
+@@ -53,7 +63,8 @@ void update_accumulator_incremental_both(const FeatureTransformer& featureTransf
+                                          int                       whiteBlock,
+                                          int                       blackBlock,
+                                          AccumulatorState&         target_state,
+-                                         const AccumulatorState&   computed);
++                                         const AccumulatorState&   computed,
++                                         ChangeCache&              changes);
+ 
+ void update_accumulator_refresh_cache(Color                     perspective,
+                                       const FeatureTransformer& featureTransformer,
+@@ -99,7 +110,8 @@ void AccumulatorStack::evaluate(const Position&           pos,
+     const usize last_black = find_last_usable_accumulator(BLACK, pos);
+ 
+     if (accumulators[last_white].computed[WHITE] && accumulators[last_black].computed[BLACK])
+-        forward_update_incremental_both(pos, featureTransformer, last_white, last_black);
++        forward_update_incremental_both(pos, featureTransformer, cache.changes, last_white,
++                                        last_black);
+     else
+     {
+         evaluate_side(WHITE, pos, featureTransformer, cache, last_white);
+@@ -115,7 +127,8 @@ void AccumulatorStack::evaluate_side(Color                     perspective,
+ 
+     if (accumulators[last_usable_accum].computed[perspective]
+         || try_hybrid_update(perspective, pos, featureTransformer, cache, last_usable_accum))
+-        forward_update_incremental(perspective, pos, featureTransformer, last_usable_accum);
++        forward_update_incremental(perspective, pos, featureTransformer, cache.changes,
++                                   last_usable_accum);
+ 
+     else
+     {
+@@ -157,11 +170,12 @@ usize AccumulatorStack::find_last_usable_accumulator(Color perspective,
+ void AccumulatorStack::forward_update_incremental(Color                     perspective,
+                                                   const Position&           pos,
+                                                   const FeatureTransformer& featureTransformer,
++                                                  ChangeCache&              changes,
+                                                   const usize               begin) noexcept {
+ 
+     forward_update_incremental(perspective, pos.square<KING>(perspective),
+-                               PSQFeatureSet::block(pos, perspective), featureTransformer, begin,
+-                               size);
++                               PSQFeatureSet::block(pos, perspective), featureTransformer, changes,
++                               begin, size);
+ 
+     assert(latest().computed[perspective]);
+ }
+@@ -170,6 +184,7 @@ void AccumulatorStack::forward_update_incremental(Color                     pers
+                                                   Square                    ksq,
+                                                   int                       psqBlock,
+                                                   const FeatureTransformer& featureTransformer,
++                                                  ChangeCache&              changes,
+                                                   const usize               begin,
+                                                   const usize               end) noexcept {
+ 
+@@ -178,8 +193,8 @@ void AccumulatorStack::forward_update_incremental(Color                     pers
+     assert(accumulators[begin].computed[perspective]);
+ 
+     for (usize next = begin + 1; next < end; next++)
+-        update_accumulator_incremental<true>(perspective, featureTransformer, ksq, psqBlock,
+-                                             accumulators[next], accumulators[next - 1]);
++        update_accumulator_cached(perspective, featureTransformer, ksq, psqBlock,
++                                  accumulators[next], accumulators[next - 1], changes);
+ }
+ 
+ void AccumulatorStack::backward_update_incremental(Color                     perspective,
+@@ -196,13 +211,14 @@ void AccumulatorStack::backward_update_incremental(Color                     per
+ 
+     for (i64 next = i64(size) - 2; next >= i64(end); next--)
+         update_accumulator_incremental<false>(perspective, featureTransformer, ksq, psqBlock,
+-                                              accumulators[next], accumulators[next + 1]);
++                                              accumulators[next], accumulators[next + 1], nullptr);
+ 
+     assert(accumulators[end].computed[perspective]);
+ }
+ 
+ void AccumulatorStack::forward_update_incremental_both(const Position&           pos,
+                                                        const FeatureTransformer& featureTransformer,
++                                                       ChangeCache&              changes,
+                                                        usize                     white_begin,
+                                                        usize black_begin) noexcept {
+ 
+@@ -219,15 +235,16 @@ void AccumulatorStack::forward_update_incremental_both(const Position&
+ 
+     // Catch up the lagging perspective, then traverse the common suffix once.
+     for (usize next = white_begin + 1; next <= shared_begin; ++next)
+-        update_accumulator_incremental<true>(WHITE, featureTransformer, white_ksq, whiteBlock,
+-                                             accumulators[next], accumulators[next - 1]);
++        update_accumulator_cached(WHITE, featureTransformer, white_ksq, whiteBlock, accumulators[next],
++                                  accumulators[next - 1], changes);
+     for (usize next = black_begin + 1; next <= shared_begin; ++next)
+-        update_accumulator_incremental<true>(BLACK, featureTransformer, black_ksq, blackBlock,
+-                                             accumulators[next], accumulators[next - 1]);
++        update_accumulator_cached(BLACK, featureTransformer, black_ksq, blackBlock, accumulators[next],
++                                  accumulators[next - 1], changes);
+ 
+     for (usize next = shared_begin + 1; next < size; ++next)
+         update_accumulator_incremental_both(featureTransformer, white_ksq, black_ksq, whiteBlock,
+-                                            blackBlock, accumulators[next], accumulators[next - 1]);
++                                            blackBlock, accumulators[next], accumulators[next - 1],
++                                            changes);
+ 
+     assert(latest().computed[WHITE]);
+     assert(latest().computed[BLACK]);
+@@ -596,6 +613,95 @@ sf_always_inline Tile apply_combined_features(IndexType
+     return apply_odd_features(j, acc, oddRemoved, oddAdded);
+ }
+ 
++// A hash of all that decides which features a move changes, except for king square and block
++u64 change_key(const Dirties& dirties) {
++    const auto mix = [](u64 h, u64 v) {
++        h = (h ^ v) * 0x9E3779B97F4A7C15ULL;
++        return h ^ (h >> 32);
++    };
++
++    const DirtyPiece& dp = dirties.dirtyPiece;
++
++    u64 h = u64(dp.pc) | u64(dp.from) << 8 | u64(dp.to) << 16 | u64(dp.remove_sq) << 24
++          | u64(dp.add_sq) << 32;
++    if (dp.remove_sq != SQ_NONE)
++        h |= u64(dp.remove_pc) << 40;
++    if (dp.add_sq != SQ_NONE)
++        h |= u64(dp.add_pc) << 48;
++    h = mix(0, h);
++
++    const DirtyThreat* t = dirties.dirtyThreats.list.begin();
++    const DirtyThreat* e = dirties.dirtyThreats.list.end();
++    for (; e - t >= 2; t += 2)
++        h = mix(h, u64(t[0].raw()) << 32 | t[1].raw());
++    if (t != e)
++        h = mix(h, t->raw());
++
++    // A pawn is paired with the pawns around it, so these belong to the change as well
++    const DirtyPawnPairs& pp      = dirties.dirtyPawnPairs;
++    Bitboard              changed = (pp.before[WHITE] ^ pp.after[WHITE]) | (pp.before[BLACK] ^ pp.after[BLACK]);
++    if (changed)
++    {
++        Bitboard region = changed;
++        while (changed)
++            region |= pawn_pair_bb(pop_lsb(changed));
++        h = mix(h, pp.before[WHITE] & region);
++        h = mix(h, pp.before[BLACK] & region);
++    }
++
++    return h;
++}
++
++#ifdef CHANGE_TEST
++const usize LeastThreats = std::getenv("BOBBY_LEAST") ? std::atoi(std::getenv("BOBBY_LEAST")) : 3;
++const usize SlotMask     = std::getenv("BOBBY_SLOTS") ? std::atoi(std::getenv("BOBBY_SLOTS")) - 1 : ChangeCache::Size - 1;
++const bool  Filter       = !std::getenv("BOBBY_NOFILTER");
++#else
++constexpr usize LeastThreats = 3;
++constexpr usize SlotMask     = ChangeCache::Size - 1;
++constexpr bool  Filter       = true;
++#endif
++
++// Small changes are as quick to apply as their sum
++bool worth_caching(const Dirties& dirties) {
++    return dirties.dirtyThreats.list.size() >= LeastThreats;
++}
++
++// Applies a change from the cache if it is there. Otherwise tells where to keep its sum, if at all.
++bool apply_cached(ChangeCache&            cache,
++                  u64                     changeKey,
++                  Color                   perspective,
++                  Square                  ksq,
++                  int                     psqBlock,
++                  const AccumulatorState& from,
++                  AccumulatorState&       to,
++                  i16*&                   sum) {
++    u64 key = (changeKey ^ (u64(ksq) << 9 | u64(psqBlock) << 1 | u64(perspective))) * 0xD6E8FEB86659FD93ULL;
++    key ^= key >> 32;
++
++    const usize i = key & SlotMask;
++    if (cache.keys[i] == key)
++    {
++        const auto& fromAcc = from.accumulation[perspective];
++        auto&       toAcc   = to.accumulation[perspective];
++        const auto& values  = cache.sums[i].values;
++        for (IndexType j = 0; j < Dimensions; increment_index(j))
++            store_tile(j, toAcc.data(), apply<+1>(j, load_tile(j, fromAcc.data()), &values[j]));
++        return true;
++    }
++
++    u32&      seen = cache.seen[(key >> ChangeCache::Bits) & (cache.seen.size() - 1)];
++    const u32 tag  = u32(key >> 32);
++    if (!Filter || seen == tag)
++    {
++        cache.keys[i] = key;
++        sum           = cache.sums[i].values.data();
++    }
++    else
++        seen = tag;
++    return false;
++}
++
+ template<int RemovedCount, int AddedCount>
+ void apply_combined(Color                              perspective,
+                     const FeatureTransformer&          featureTransformer,
+@@ -605,7 +711,8 @@ void apply_combined(Color                              perspective,
+                     const PSQFeatureSet::IndexList&    psqRemoved,
+                     const ThreatFeatureSet::IndexList& thrAdded,
+                     const ThreatFeatureSet::IndexList& thrRemoved,
+-                    const WeightType*                  psqWeights) {
++                    const WeightType*                  psqWeights,
++                    i16*                               sum) {
+ 
+     static_assert(RemovedCount == 1 || RemovedCount == 2);
+     static_assert(AddedCount == 1 || AddedCount == 2);
+@@ -628,6 +735,9 @@ void apply_combined(Color                              perspective,
+                                       featureTransformer, psqWeights);
+ 
+         store_tile(j, toAcc.data(), acc);
++
++        if (sum)
++            store_tile(j, sum, apply<-1>(j, acc, &fromAcc[j]));
+     }
+ }
+ 
+@@ -639,7 +749,8 @@ void apply_combined(Color                              perspective,
+                     const PSQFeatureSet::IndexList&    psqRemoved,
+                     const ThreatFeatureSet::IndexList& thrAdded,
+                     const ThreatFeatureSet::IndexList& thrRemoved,
+-                    const WeightType*                  psqWeights) {
++                    const WeightType*                  psqWeights,
++                    i16*                               sum) {
+     assert(psqRemoved.size() == 1 || psqRemoved.size() == 2);
+     assert(psqAdded.size() == 1 || psqAdded.size() == 2);
+ 
+@@ -648,19 +759,19 @@ void apply_combined(Color                              perspective,
+     {
+         if (psqAdded.size() == 1)
+             apply_combined<1, 1>(perspective, featureTransformer, from, to, psqAdded, psqRemoved,
+-                                 thrAdded, thrRemoved, psqWeights);
++                                 thrAdded, thrRemoved, psqWeights, sum);
+         else
+             apply_combined<1, 2>(perspective, featureTransformer, from, to, psqAdded, psqRemoved,
+-                                 thrAdded, thrRemoved, psqWeights);
++                                 thrAdded, thrRemoved, psqWeights, sum);
+     }
+     else
+     {
+         if (psqAdded.size() == 1)
+             apply_combined<2, 1>(perspective, featureTransformer, from, to, psqAdded, psqRemoved,
+-                                 thrAdded, thrRemoved, psqWeights);
++                                 thrAdded, thrRemoved, psqWeights, sum);
+         else
+             apply_combined<2, 2>(perspective, featureTransformer, from, to, psqAdded, psqRemoved,
+-                                 thrAdded, thrRemoved, psqWeights);
++                                 thrAdded, thrRemoved, psqWeights, sum);
+     }
+ }
+ 
+@@ -670,7 +781,8 @@ void update_accumulator_incremental(Color                     perspective,
+                                     const Square              ksq,
+                                     int                       psqBlock,
+                                     AccumulatorState&         target_state,
+-                                    const AccumulatorState&   computed) {
++                                    const AccumulatorState&   computed,
++                                    i16*                      sum) {
+ 
+     assert(computed.computed[perspective]);
+     assert(!target_state.computed[perspective]);
+@@ -708,24 +820,68 @@ void update_accumulator_incremental(Color                     perspective,
+     }
+ 
+     apply_combined(perspective, featureTransformer, computed, target_state, psqAdded, psqRemoved,
+-                   thrAdded, thrRemoved, featureTransformer.psq_weights(psqBlock));
++                   thrAdded, thrRemoved, featureTransformer.psq_weights(psqBlock), sum);
+ 
+     target_state.computed[perspective] = true;
+ }
+ 
++void update_accumulator_cached(Color                     perspective,
++                               const FeatureTransformer& featureTransformer,
++                               Square                    ksq,
++                               int                       psqBlock,
++                               AccumulatorState&         target_state,
++                               const AccumulatorState&   computed,
++                               ChangeCache&              changes) {
++
++    i16* sum = nullptr;
++
++    if (worth_caching(target_state)
++        && apply_cached(changes, change_key(target_state), perspective, ksq, psqBlock, computed,
++                        target_state, sum))
++        target_state.computed[perspective] = true;
++    else
++        update_accumulator_incremental<true>(perspective, featureTransformer, ksq, psqBlock,
++                                             target_state, computed, sum);
++}
++
+ void update_accumulator_incremental_both(const FeatureTransformer& featureTransformer,
+                                          Square                    white_ksq,
+                                          Square                    black_ksq,
+                                          int                       whiteBlock,
+                                          int                       blackBlock,
+                                          AccumulatorState&         target_state,
+-                                         const AccumulatorState&   computed) {
++                                         const AccumulatorState&   computed,
++                                         ChangeCache&              changes) {
+ 
+     assert(computed.computed[WHITE]);
+     assert(computed.computed[BLACK]);
+     assert(!target_state.computed[WHITE]);
+     assert(!target_state.computed[BLACK]);
+ 
++    i16* sum[COLOR_NB] = {};
++    if (worth_caching(target_state))
++    {
++        const u64 key = change_key(target_state);
++        const bool white = apply_cached(changes, key, WHITE, white_ksq, whiteBlock, computed,
++                                        target_state, sum[WHITE]);
++        const bool black = apply_cached(changes, key, BLACK, black_ksq, blackBlock, computed,
++                                        target_state, sum[BLACK]);
++
++        target_state.computed[WHITE] = white;
++        target_state.computed[BLACK] = black;
++
++        if (white && black)
++            return;
++        if (white)
++            return update_accumulator_incremental<true>(BLACK, featureTransformer, black_ksq,
++                                                        blackBlock, target_state, computed,
++                                                        sum[BLACK]);
++        if (black)
++            return update_accumulator_incremental<true>(WHITE, featureTransformer, white_ksq,
++                                                        whiteBlock, target_state, computed,
++                                                        sum[WHITE]);
++    }
++
+     PSQFeatureSet::IndexList    psq_removed[COLOR_NB], psq_added[COLOR_NB];
+     ThreatFeatureSet::IndexList thr_removed[COLOR_NB], thr_added[COLOR_NB];
+ 
+@@ -745,10 +901,10 @@ void update_accumulator_incremental_both(const FeatureTransformer& featureTransf
+ 
+     apply_combined(WHITE, featureTransformer, computed, target_state, psq_added[WHITE],
+                    psq_removed[WHITE], thr_added[WHITE], thr_removed[WHITE],
+-                   featureTransformer.psq_weights(whiteBlock));
++                   featureTransformer.psq_weights(whiteBlock), sum[WHITE]);
+     apply_combined(BLACK, featureTransformer, computed, target_state, psq_added[BLACK],
+                    psq_removed[BLACK], thr_added[BLACK], thr_removed[BLACK],
+-                   featureTransformer.psq_weights(blackBlock));
++                   featureTransformer.psq_weights(blackBlock), sum[BLACK]);
+ 
+     target_state.computed[WHITE] = true;
+     target_state.computed[BLACK] = true;
+@@ -989,7 +1145,8 @@ bool AccumulatorStack::try_hybrid_update(Color                     perspective,
+         if (!accumulators[begin].computed[perspective])
+             return false;
+ 
+-        forward_update_incremental(perspective, oldKsq, oldBlock, featureTransformer, begin, idx);
++        forward_update_incremental(perspective, oldKsq, oldBlock, featureTransformer, cache.changes,
++                                   begin, idx);
+     }
+ 
+     auto     pieces  = pos.piece_array();
+diff --git a/src/nnue/nnue_accumulator.h b/src/nnue/nnue_accumulator.h
+index b255cb40..46895f0e 100644
+--- a/src/nnue/nnue_accumulator.h
++++ b/src/nnue/nnue_accumulator.h
+@@ -46,6 +46,30 @@ struct alignas(CacheLineSize) Accumulator {
+ };
+ 
+ 
++// In a search tree the same move changes the same features again and again. This cache keeps the
++// sum of the weight rows for such a change, so that repeating it takes one addition instead of
++// one for every row. The sum depends only on the change, the king square and the block, and the
++// result is exact. A sum is stored when its change is seen for the second time.
++struct ChangeCache {
++    static constexpr int   Bits = 11;
++    static constexpr usize Size = usize(1) << Bits;
++
++    struct alignas(CacheLineSize) Sum {
++        std::array<i16, L1> values;
++    };
++
++    void clear() {
++        // The low bits of a key are its index, so these never match
++        for (usize i = 0; i < Size; ++i)
++            keys[i] = i ^ 1;
++        seen.fill(0);
++    }
++
++    std::array<u64, Size>     keys;
++    std::array<u32, 4 * Size> seen;
++    std::array<Sum, Size>     sums;
++};
++
+ // AccumulatorCaches struct provides per-thread accumulator caches, where each
+ // cache contains multiple entries for each of the possible king squares.
+ // When the accumulator needs to be refreshed, the cached entry is used to more
+@@ -78,6 +102,7 @@ struct AccumulatorCaches {
+             for (auto& entries1D : entries2D)
+                 for (auto& entry : entries1D)
+                     entry.clear(network.featureTransformer.biases);
++        changes.clear();
+     }
+ 
+     auto&       operator[](int psqBlock) { return entries[psqBlock]; }
+@@ -85,6 +110,8 @@ struct AccumulatorCaches {
+ 
+     std::array<std::array<std::array<Entry, COLOR_NB>, SQUARE_NB>, PSQFeatureSet::NumBlocks>
+       entries;
++
++    ChangeCache changes;
+ };
+ 
+ 
+@@ -132,12 +159,14 @@ class AccumulatorStack {
+     void forward_update_incremental(Color                     perspective,
+                                     const Position&           pos,
+                                     const FeatureTransformer& featureTransformer,
++                                    ChangeCache&              changes,
+                                     const usize               begin) noexcept;
+ 
+     void forward_update_incremental(Color                     perspective,
+                                     Square                    ksq,
+                                     int                       psqBlock,
+                                     const FeatureTransformer& featureTransformer,
++                                    ChangeCache&              changes,
+                                     const usize               begin,
+                                     const usize               end) noexcept;
+ 
+@@ -148,6 +177,7 @@ class AccumulatorStack {
+ 
+     void forward_update_incremental_both(const Position&           pos,
+                                          const FeatureTransformer& featureTransformer,
++                                         ChangeCache&              changes,
+                                          usize                     white_begin,
+                                          usize                     black_begin) noexcept;
+ 

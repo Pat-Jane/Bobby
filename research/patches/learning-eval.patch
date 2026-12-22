@@ -1,0 +1,364 @@
+diff --git a/src/adaptive.h b/src/adaptive.h
+index a1063c76..b9ab851d 100644
+--- a/src/adaptive.h
++++ b/src/adaptive.h
+@@ -220,7 +220,11 @@ constexpr double DeepMs    = 120;
+ #define ADAPTIVE_CLOCK(X) \
+     X(tmHorizon, 25, 0, 50) \
+     X(tmReserve, 90, 0, 400) \
+-    X(tmLag, 1, 0, 1)
++    X(tmLag, 1, 0, 1) \
++    X(learnRate, 205, 0, 4000) \
++    X(learnDepth, 99, 1, 99) \
++    X(learnMax, 400, 0, 4000) \
++    X(tempo, 0, -200, 200)
+ 
+ // Fixed point log2: exact at powers of two, linear in between. Integer arithmetic keeps
+ // the search reproducible on every platform.
+diff --git a/src/evaluate.cpp b/src/evaluate.cpp
+index 1fdb9197..68bc6d17 100644
+--- a/src/evaluate.cpp
++++ b/src/evaluate.cpp
+@@ -55,10 +55,11 @@ static Value scale_evaluation(Value nnue, const Position& pos) {
+ Value Eval::evaluate(const Eval::NNUE::Network&     network,
+                      const Position&                pos,
+                      Eval::NNUE::AccumulatorStack&  accumulators,
+-                     Eval::NNUE::AccumulatorCaches& caches) {
++                     Eval::NNUE::AccumulatorCaches& caches,
++                     LayerInputs*                   inputs) {
+ 
+     assert(!pos.checkers());
+-    Value nnue = network.evaluate(pos, accumulators, caches);
++    Value nnue = network.evaluate(pos, accumulators, caches, inputs);
+     return scale_evaluation(nnue, pos);
+ }
+ 
+diff --git a/src/evaluate.h b/src/evaluate.h
+index 65f03f8a..da2e4b2b 100644
+--- a/src/evaluate.h
++++ b/src/evaluate.h
+@@ -25,6 +25,8 @@
+ 
+ namespace Stockfish {
+ 
++struct LayerInputs;
++
+ class Position;
+ 
+ namespace Eval {
+@@ -46,7 +48,8 @@ std::string trace(Position& pos, const Eval::NNUE::Network& network);
+ Value evaluate(const NNUE::Network&           network,
+                const Position&                pos,
+                Eval::NNUE::AccumulatorStack&  accumulators,
+-               Eval::NNUE::AccumulatorCaches& caches);
++               Eval::NNUE::AccumulatorCaches& caches,
++               LayerInputs*                   inputs = nullptr);
+ }  // namespace Eval
+ 
+ }  // namespace Stockfish
+diff --git a/src/learning.h b/src/learning.h
+new file mode 100644
+index 00000000..362db466
+--- /dev/null
++++ b/src/learning.h
+@@ -0,0 +1,88 @@
++/*
++  Bobby, a UCI chess engine derived from Stockfish
++  Copyright (C) 2004-2026 The Stockfish developers (see AUTHORS file)
++  Copyright (C) 2026 The Bobby developers (see AUTHORS file)
++
++  Bobby is free software: you can redistribute it and/or modify
++  it under the terms of the GNU General Public License as published by
++  the Free Software Foundation, either version 3 of the License, or
++  (at your option) any later version.
++
++  Bobby is distributed in the hope that it will be useful,
++  but WITHOUT ANY WARRANTY; without even the implied warranty of
++  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
++  GNU General Public License for more details.
++
++  You should have received a copy of the GNU General Public License
++  along with this program.  If not, see <http://www.gnu.org/licenses/>.
++*/
++
++#ifndef LEARNING_H_INCLUDED
++#define LEARNING_H_INCLUDED
++
++#include <algorithm>
++#include <cstring>
++#include <limits>
++
++#include "types.h"
++#include "nnue/nnue_architecture.h"
++#include "nnue/nnue_common.h"
++
++// An evaluation that learns during the game
++//
++// Stockfish corrects the network with tables. They remember, for a pawn structure, for a set of
++// pieces and for the last moves, how far the static evaluation was from what the search found.
++// A table knows nothing about a structure that it has not seen yet.
++//
++// The inputs of the network's last layer describe every position. Bobby puts a second set of
++// weights on them, which starts at zero in every game. When a search ends with another value
++// than the static evaluation, the weights move along the inputs in proportion to the error
++// (normalized least mean squares). What was learned in one position then counts in all others
++// that the network finds similar. Integer arithmetic keeps the search reproducible everywhere.
++
++namespace Stockfish {
++
++// The inputs of the last layer for one position, and the layer stack that they belong to
++struct LayerInputs {
++    static constexpr int Size = Eval::NNUE::NetworkArchitecture::FC_1_OUTPUTS * 2;
++
++    alignas(Eval::NNUE::CacheLineSize) u8 x[Size];
++    int bucket;
++};
++
++class LearnedLayer {
++   public:
++    void clear() { std::memset(weights, 0, sizeof(weights)); }
++
++    // The correction for a position, in units of the static evaluation
++    int predict(const LayerInputs& in) const {
++        const i16* w   = weights[in.bucket];
++        i32        sum = 0;
++        for (int i = 0; i < LayerInputs::Size; ++i)
++            sum += i32(w[i]) * in.x[i];
++        return sum >> WeightBits;
++    }
++
++    // Moves the weights towards a prediction that would have been higher by a part of the error.
++    // The rate is in 1/1024.
++    void learn(const LayerInputs& in, int error, Depth depth, int rate) {
++        i32 norm = 4096;
++        for (int i = 0; i < LayerInputs::Size; ++i)
++            norm += i32(in.x[i]) * in.x[i];
++
++        i16*      w      = weights[in.bucket];
++        const int target = std::clamp(error * std::min(depth, 16) / 8, -256, 256);
++        const i32 step   = i32(i64(target) * rate * (1 << (WeightBits - 4)) / norm);
++        for (int i = 0; i < LayerInputs::Size; ++i)
++            w[i] = i16(std::clamp(w[i] + ((step * in.x[i] + 32) >> 6), -32767, 32767));
++    }
++
++   private:
++    static constexpr int WeightBits = 14;
++
++    alignas(Eval::NNUE::CacheLineSize) i16 weights[Eval::NNUE::LayerStacks][LayerInputs::Size];
++};
++
++}  // namespace Stockfish
++
++#endif  // #ifndef LEARNING_H_INCLUDED
+diff --git a/src/nnue/network.cpp b/src/nnue/network.cpp
+index bc5ee3f6..bfdd8d22 100644
+--- a/src/nnue/network.cpp
++++ b/src/nnue/network.cpp
+@@ -18,6 +18,8 @@
+ 
+ #include "network.h"
+ 
++#include "../learning.h"
++
+ #include <cstdlib>
+ #include <fstream>
+ #include <iostream>
+@@ -141,7 +143,8 @@ int Network::layer_stack(const Position& pos) const {
+ 
+ Value Network::evaluate(const Position&    pos,
+                         AccumulatorStack&  accumulatorStack,
+-                        AccumulatorCaches& cache) const {
++                        AccumulatorCaches& cache,
++                        LayerInputs*       inputs) const {
+ 
+     constexpr u64 alignment = CacheLineSize;
+ 
+@@ -154,7 +157,10 @@ Value Network::evaluate(const Position&    pos,
+     const int bucket = layer_stack(pos);
+ 
+     featureTransformer.transform(pos, accumulatorStack, cache, transformedFeatures, nnzInfo);
+-    const auto positional = network[bucket].propagate(transformedFeatures, nnzInfo);
++    const auto positional =
++      network[bucket].propagate(transformedFeatures, nnzInfo, inputs ? inputs->x : nullptr);
++    if (inputs)
++        inputs->bucket = bucket;
+     return static_cast<Value>(positional);
+ }
+ 
+diff --git a/src/nnue/network.h b/src/nnue/network.h
+index c623b850..b2bb24b1 100644
+--- a/src/nnue/network.h
++++ b/src/nnue/network.h
+@@ -37,6 +37,10 @@ namespace Stockfish {
+ class Position;
+ }
+ 
++namespace Stockfish {
++struct LayerInputs;
++}
++
+ namespace Stockfish::Eval::NNUE {
+ 
+ class AccumulatorStack;
+@@ -65,7 +69,8 @@ class Network {
+ 
+     Value evaluate(const Position&    pos,
+                    AccumulatorStack&  accumulatorStack,
+-                   AccumulatorCaches& cache) const;
++                   AccumulatorCaches& cache,
++                   LayerInputs*       inputs = nullptr) const;
+ 
+ 
+     void verify(const std::function<void(std::string_view)>& f,
+diff --git a/src/nnue/nnue_architecture.h b/src/nnue/nnue_architecture.h
+index 0db11279..40b73048 100644
+--- a/src/nnue/nnue_architecture.h
++++ b/src/nnue/nnue_architecture.h
+@@ -87,7 +87,8 @@ struct NetworkArchitecture {
+     }
+ 
+     i32 propagate(const TransformedFeatureType* transformedFeatures,
+-                  const NNZInfo<L1>&            nnzInfo) const {
++                  const NNZInfo<L1>&            nnzInfo,
++                  u8*                           lastInputs = nullptr) const {
+         alignas(CacheLineSize) typename decltype(fc_0)::OutputBuffer fc_0_out;
+         alignas(CacheLineSize) typename decltype(fc_1)::OutputBuffer fc_1_out;
+         alignas(CacheLineSize) typename decltype(fc_2)::OutputBuffer fc_2_out;
+@@ -113,6 +114,10 @@ struct NetworkArchitecture {
+ 
+         fc_2.propagate(concat_buffer, fc_2_out);
+ 
++        // Bobby: the part of the last layer's inputs that the learned layer works with
++        if (lastInputs)
++            std::memcpy(lastInputs, concat_buffer + FC_0_OUTPUTS * 2, FC_1_OUTPUTS * 2);
++
+         static_assert(FC_0_OUTPUTS >= 2);
+         i32 fwdOut = fc_2_out[0];
+         i32 skip_0 = fc_0_out[FC_0_OUTPUTS - 2] - fc_0_out[FC_0_OUTPUTS - 1];
+diff --git a/src/search.cpp b/src/search.cpp
+index 7d883a89..84f74a8e 100644
+--- a/src/search.cpp
++++ b/src/search.cpp
+@@ -839,6 +839,7 @@ void Search::Worker::clear() {
+                         h.fill(-553);
+ 
+     ttMoveHistory = -40;
++    learnedLayer.clear();
+ 
+     for (auto& to : continuationCorrectionHistory)
+         for (auto& h : to)
+@@ -908,7 +909,7 @@ Value Search::Worker::search(
+         // Step 2. Check for aborted search or immediate draw
+         if (threads.stop.load(std::memory_order_relaxed) || pos.is_draw(ss->ply)
+             || ss->ply >= MAX_PLY)
+-            return (ss->ply >= MAX_PLY && !ss->inCheck) ? evaluate(pos) : value_draw(nodes);
++            return (ss->ply >= MAX_PLY && !ss->inCheck) ? evaluate(pos, ss) : value_draw(nodes);
+ 
+         // Step 3. Mate distance pruning. Even if we mate at the next move our score
+         // would be at best mate_in(ss->ply + 1), but if alpha is already bigger because
+@@ -955,6 +956,8 @@ Value Search::Worker::search(
+ 
+     // Step 5. Static evaluation of the position
+     Value unadjustedStaticEval = VALUE_NONE;
++    if (!excludedMove)
++        ss->evaluated = false;
+ 
+     // Skip early pruning when in check
+     if (ss->inCheck)
+@@ -964,8 +967,10 @@ Value Search::Worker::search(
+     else
+     {
+         // Never assume anything about values stored in TT
+-        unadjustedStaticEval = ttHit && is_valid(ttData.eval) ? ttData.eval : evaluate(pos);
+-        ss->staticEval       = to_corrected_static_eval(unadjustedStaticEval, correctionValue);
++        unadjustedStaticEval =
++          ttHit && is_valid(ttData.eval) && depth < Adaptive::learnDepth ? ttData.eval
++                                                                         : evaluate(pos, ss);
++        ss->staticEval = to_corrected_static_eval(unadjustedStaticEval, correctionValue);
+         // ttValue can be used as a better position evaluation
+         eval =
+           ttHit && supports_eval_adjustment(ttData, ss->staticEval) ? ttData.value : ss->staticEval;
+@@ -1761,6 +1766,9 @@ moves_loop:  // When in check, search starts here
+                                   * (bestMove ? 12 : int(ap.corrNoBest)) / 128,
+                                 -CORRECTION_HISTORY_LIMIT / 4, CORRECTION_HISTORY_LIMIT / 4);
+         update_correction_history(pos, ss, *this, ap.corrRate * bonus / 1024);
++
++        if (Adaptive::learnRate && ss->evaluated && !excludedMove && !is_decisive(bestValue))
++            learnedLayer.learn(ss->inputs, bestValue - ss->staticEval, depth, Adaptive::learnRate);
+     }
+ 
+     // The search is now complete
+@@ -1813,7 +1821,7 @@ Value Search::Worker::qsearch(Position& pos, Stack* ss, Value alpha, Value beta)
+ 
+     // Step 2. Check for an immediate draw or maximum ply reached
+     if (pos.is_draw(ss->ply) || ss->ply >= MAX_PLY)
+-        return (ss->ply >= MAX_PLY && !ss->inCheck) ? evaluate(pos) : VALUE_DRAW;
++        return (ss->ply >= MAX_PLY && !ss->inCheck) ? evaluate(pos, ss) : VALUE_DRAW;
+ 
+     assert(0 <= ss->ply && ss->ply < MAX_PLY);
+ 
+@@ -1840,7 +1848,7 @@ Value Search::Worker::qsearch(Position& pos, Stack* ss, Value alpha, Value beta)
+         const auto correctionValue = correction_value(*this, pos, ss);
+ 
+         // Never assume anything about values stored in TT
+-        unadjustedStaticEval = ttHit && is_valid(ttData.eval) ? ttData.eval : evaluate(pos);
++        unadjustedStaticEval = ttHit && is_valid(ttData.eval) ? ttData.eval : evaluate(pos, ss);
+         ss->staticEval       = to_corrected_static_eval(unadjustedStaticEval, correctionValue);
+ 
+         // ttValue can be used as a better position evaluation
+@@ -2002,8 +2010,15 @@ TimePoint Search::Worker::elapsed() const {
+ 
+ // Evaluate the current position of the game tree, from the point of view of
+ // the side to move.
+-Value Search::Worker::evaluate(const Position& pos) {
+-    return Eval::evaluate(network[numaAccessToken], pos, accumulatorStack, refreshTable);
++// The network's evaluation with what this game has taught about it
++Value Search::Worker::evaluate(const Position& pos, Stack* ss) {
++    Value v = Eval::evaluate(network[numaAccessToken], pos, accumulatorStack, refreshTable, &ss->inputs);
++    ss->evaluated = true;
++
++    if (Adaptive::learnRate)
++        v += std::clamp(learnedLayer.predict(ss->inputs), -Adaptive::learnMax, +Adaptive::learnMax);
++
++    return std::clamp(v + Adaptive::tempo, VALUE_TB_LOSS_IN_MAX_PLY + 1, VALUE_TB_WIN_IN_MAX_PLY - 1);
+ }
+ 
+ namespace {
+diff --git a/src/search.h b/src/search.h
+index 8a10b840..3d0c6743 100644
+--- a/src/search.h
++++ b/src/search.h
+@@ -34,6 +34,7 @@
+ 
+ #include "adaptive.h"
+ #include "history.h"
++#include "learning.h"
+ #include "misc.h"
+ #include "nnue/nnue_accumulator.h"
+ #include "numa.h"
+@@ -134,6 +135,8 @@ struct Stack {
+     int                       reduction;
+     int                       priorNMPFailHigh;
+     Value                     evalRecord;
++    bool                      evaluated;  // whether the inputs belong to this node
++    LayerInputs               inputs;
+ };
+ 
+ 
+@@ -350,6 +353,7 @@ class Worker {
+     ContinuationCorrectionHistory continuationCorrectionHistory;
+ 
+     TTMoveHistory    ttMoveHistory;
++    LearnedLayer     learnedLayer;
+     SharedHistories& sharedHistory;
+     ContinuationHistory (&continuationHistory)[2][2];
+ 
+@@ -383,7 +387,7 @@ class Worker {
+ 
+     TimePoint elapsed() const;
+ 
+-    Value evaluate(const Position&);
++    Value evaluate(const Position&, Stack* ss);
+ 
+     LimitsType limits;
+ 

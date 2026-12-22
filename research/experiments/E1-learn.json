@@ -1,0 +1,84 @@
+{
+  "id": "E1-learn",
+  "kind": "match",
+  "title": "An evaluation that learns during the game, at 20,000 nodes",
+  "status": "done",
+  "decision": "stopped",
+  "hypothesis": "A second set of weights on the inputs of the network's last layer, learned from the errors of the static evaluation, tells apart the nodes that beat their bound better than the correction tables alone: 67.6% instead of 66.5% of pairs in the right order, where the tables raise it from 60.0%.",
+  "candidate": {
+    "name": "bobby-learn",
+    "commit": "6d2ee9efac",
+    "dirty": "6e62991a",
+    "source_tree": "",
+    "bench": 2121373,
+    "compiler": "clang",
+    "compiler_version": "clang version 23.1.8 (https://github.com/msys2/MINGW-packages 76c1cbab809b8c8bc3e32456db51b6da69fe1d60)",
+    "arch": "x86-64-avx512icl",
+    "pgo": false,
+    "extra": "-DBOBBY_TUNE",
+    "patch": "",
+    "network": "nn-f12a5c2e781c.nnue",
+    "sha256": "403ec240f2e2a602b3189a20552c89cf1f158102c27dd66de0e347ceb46558c2"
+  },
+  "reference": {
+    "name": "bobby-learn",
+    "commit": "6d2ee9efac",
+    "dirty": "6e62991a",
+    "source_tree": "",
+    "bench": 2121373,
+    "compiler": "clang",
+    "compiler_version": "clang version 23.1.8 (https://github.com/msys2/MINGW-packages 76c1cbab809b8c8bc3e32456db51b6da69fe1d60)",
+    "arch": "x86-64-avx512icl",
+    "pgo": false,
+    "extra": "-DBOBBY_TUNE",
+    "patch": "",
+    "network": "nn-f12a5c2e781c.nnue",
+    "sha256": "403ec240f2e2a602b3189a20552c89cf1f158102c27dd66de0e347ceb46558c2"
+  },
+  "options_candidate": {
+    "shallow_learnRate": "205"
+  },
+  "options_reference": {
+    "shallow_learnRate": "0"
+  },
+  "limit": "nodes=20000",
+  "node_clock": false,
+  "threads": 1,
+  "hash": 16,
+  "book": "screen",
+  "opening_offset": 386000,
+  "variant": "standard",
+  "max_games": 2000,
+  "chunk": 200,
+  "concurrency": 3,
+  "hardware": {
+    "cpu": "AMD Ryzen 7 7800X3D 8-Core Processor",
+    "logical_cores": 8,
+    "os": "win32"
+  },
+  "created": "2026-12-22T14:15:48Z",
+  "updated": "2026-12-22T14:19:33Z",
+  "seconds": 224.4,
+  "penta": [
+    3,
+    48,
+    40,
+    7,
+    1
+  ],
+  "wld": [
+    28,
+    73,
+    97
+  ],
+  "issues": {},
+  "result": {
+    "games": 198,
+    "elo": -80.3659,
+    "ci95": 25.8382,
+    "nelo": -156.2835,
+    "nelo_ci95": 48.3947,
+    "los": 0.0
+  },
+  "conclusion": "Much weaker. In recorded searches the learned layer had told nodes that beat their bound from those that do not better than the correction tables alone. Nearly all of that was an offset. Nodes whose static evaluation is high and right are cut off before anything is learned from them, so what remains teaches that evaluations are too high. Without the offset the gain in the recordings vanishes too."
+}
