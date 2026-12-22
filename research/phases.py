@@ -138,8 +138,40 @@ def main() -> None:
     mean = sum(total) / n
     se = math.sqrt(sum((x - mean) ** 2 for x in total) / (n - 1) / n)
     print(f"{'all':>8} {'':12} {'':12} {100 * mean:+10.2f} +/- {196 * se:4.2f}")
-    score = sum(g["score"] for g in games) / len(games)
-    print(f"The match itself: {100 * (score - 0.5):+.2f} percent of a point per game")
+    curve(games, known, record["candidate"]["name"])
+
+
+def curve(games: list[dict], known: dict[int, list], name: str) -> None:
+    """The candidate's expected score as the games go on. A judge can be too sure of itself, and then
+    the side that stands better seems to give ground later. So the verdicts are first fitted to the
+    results: score = 1/2 + c * (verdict - 1/2), with one c for every point in the game."""
+    print(f"\nExpected score of {name}, with verdicts fitted to the results\n   after      score        in this step  games still running")
+    n, before = len(games) // 2, None
+    for move in range(0, 100, BUCKET):
+        ply, rows, xy, xx, running = 2 * move, [], 0.0, 0.0, 0
+        for i, g in enumerate(games):
+            candidate_starts = g["candidate_first"]
+            white_starts = g["fen"].split()[1] == "w"
+            scores = known[i]
+            verdict = scores[ply] if ply < len(scores) - 1 else None
+            if verdict is None:
+                rows.append((g["score"], True))
+                continue
+            x = (verdict if candidate_starts == white_starts else 1 - verdict) - 0.5
+            xy, xx, running = xy + x * (g["score"] - 0.5), xx + x * x, running + 1
+            rows.append((x, False))
+        c = xy / xx if xx else 0.0
+        pairs = [0.0] * n
+        for i, (x, over) in enumerate(rows[:2 * n]):
+            pairs[i // 2] += (x if over else 0.5 + c * x) / 2
+        step = ""
+        if before:
+            d = [x - y for x, y in zip(pairs, before)]
+            m = sum(d) / n
+            step = f"{100 * m:+6.2f} +/- {196 * math.sqrt(sum((x - m) ** 2 for x in d) / (n - 1) / n):.2f}"
+        print(f"{move:>8} {100 * sum(pairs) / n:9.2f}% {step:>19} {running:12,}")
+        before = pairs
+    print(f"     end {100 * sum(g['score'] for g in games) / len(games):9.2f}%")
 
 
 if __name__ == "__main__":
