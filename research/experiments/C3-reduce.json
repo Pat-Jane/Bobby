@@ -1,0 +1,88 @@
+{
+  "id": "C3-reduce",
+  "kind": "match",
+  "title": "Late quiet moves pruned and reduced by their fitted chance to refute",
+  "status": "done",
+  "decision": "stopped",
+  "hypothesis": "Judged by a search three plies deeper, reductions of -1.2 - 1.0 * log odds plies, with more pruning to pay for them, leave 5 to 20% less error by size at the cost of today's rules.",
+  "candidate": {
+    "name": "bobby-chance2",
+    "commit": "6d2ee9efac",
+    "dirty": "9f630d41",
+    "source_tree": "",
+    "bench": 2586089,
+    "compiler": "clang",
+    "compiler_version": "clang version 23.1.8 (https://github.com/msys2/MINGW-packages 76c1cbab809b8c8bc3e32456db51b6da69fe1d60)",
+    "arch": "x86-64-avx512icl",
+    "pgo": false,
+    "extra": "-DBOBBY_TUNE",
+    "patch": "",
+    "network": "nn-f12a5c2e781c.nnue",
+    "sha256": "47375401c12a13fb920ddd80377fd437f4473f82880c5817129be26a21606587"
+  },
+  "reference": {
+    "name": "bobby-chance2",
+    "commit": "6d2ee9efac",
+    "dirty": "9f630d41",
+    "source_tree": "",
+    "bench": 2586089,
+    "compiler": "clang",
+    "compiler_version": "clang version 23.1.8 (https://github.com/msys2/MINGW-packages 76c1cbab809b8c8bc3e32456db51b6da69fe1d60)",
+    "arch": "x86-64-avx512icl",
+    "pgo": false,
+    "extra": "-DBOBBY_TUNE",
+    "patch": "",
+    "network": "nn-f12a5c2e781c.nnue",
+    "sha256": "47375401c12a13fb920ddd80377fd437f4473f82880c5817129be26a21606587"
+  },
+  "options_candidate": {
+    "shallow_chPrune": "1",
+    "shallow_chLmr": "1",
+    "shallow_chBase": "3277",
+    "shallow_chSlope": "174",
+    "shallow_chA": "-1229",
+    "shallow_chB": "1024"
+  },
+  "options_reference": {},
+  "limit": "nodes=20000",
+  "node_clock": false,
+  "threads": 1,
+  "hash": 16,
+  "book": "screen",
+  "opening_offset": 400000,
+  "variant": "standard",
+  "max_games": 1600,
+  "chunk": 200,
+  "concurrency": 6,
+  "hardware": {
+    "cpu": "AMD Ryzen 7 7800X3D 8-Core Processor",
+    "logical_cores": 8,
+    "os": "win32"
+  },
+  "created": "2026-12-22T16:11:22Z",
+  "updated": "2026-12-22T16:17:36Z",
+  "seconds": 373.6,
+  "penta": [
+    17,
+    108,
+    171,
+    85,
+    3
+  ],
+  "wld": [
+    182,
+    233,
+    353
+  ],
+  "issues": {},
+  "result": {
+    "games": 768,
+    "elo": -23.1059,
+    "ci95": 14.5402,
+    "nelo": -39.1867,
+    "nelo_ci95": 24.5725,
+    "los": 0.0009
+  },
+  "conclusion": "Clearly worse, although errors against a deeper search were 5 to 20% smaller on paper. Stopped after 768 games.",
+  "verdict": "dropped"
+}

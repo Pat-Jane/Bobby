@@ -1,0 +1,83 @@
+{
+  "id": "C1-prune",
+  "kind": "match",
+  "title": "Late quiet moves pruned by their fitted chance to refute, at 20,000 nodes",
+  "status": "done",
+  "decision": "stopped",
+  "hypothesis": "In 515,000 sampled nodes every move was searched to full depth. A logistic model of the chance that a late quiet move fails high finds more of the refutations than today's four rules for the same number of nodes: 90.4% against 89.0% at depth 2, 90.8% against 89.7% at depth 4, and little more beyond depth 8.",
+  "candidate": {
+    "name": "bobby-chance",
+    "commit": "6d2ee9efac",
+    "dirty": "927c9114",
+    "source_tree": "",
+    "bench": 2586089,
+    "compiler": "clang",
+    "compiler_version": "clang version 23.1.8 (https://github.com/msys2/MINGW-packages 76c1cbab809b8c8bc3e32456db51b6da69fe1d60)",
+    "arch": "x86-64-avx512icl",
+    "pgo": false,
+    "extra": "-DBOBBY_TUNE",
+    "patch": "",
+    "network": "nn-f12a5c2e781c.nnue",
+    "sha256": "e53062a20544e89624c6b4dcd7cdd777e32472e8bdc09f099b1393d03971d0e6"
+  },
+  "reference": {
+    "name": "bobby-chance",
+    "commit": "6d2ee9efac",
+    "dirty": "927c9114",
+    "source_tree": "",
+    "bench": 2586089,
+    "compiler": "clang",
+    "compiler_version": "clang version 23.1.8 (https://github.com/msys2/MINGW-packages 76c1cbab809b8c8bc3e32456db51b6da69fe1d60)",
+    "arch": "x86-64-avx512icl",
+    "pgo": false,
+    "extra": "-DBOBBY_TUNE",
+    "patch": "",
+    "network": "nn-f12a5c2e781c.nnue",
+    "sha256": "e53062a20544e89624c6b4dcd7cdd777e32472e8bdc09f099b1393d03971d0e6"
+  },
+  "options_candidate": {
+    "shallow_chPrune": "1"
+  },
+  "options_reference": {},
+  "limit": "nodes=20000",
+  "node_clock": false,
+  "threads": 1,
+  "hash": 16,
+  "book": "screen",
+  "opening_offset": 398000,
+  "variant": "standard",
+  "max_games": 1600,
+  "chunk": 200,
+  "concurrency": 6,
+  "hardware": {
+    "cpu": "AMD Ryzen 7 7800X3D 8-Core Processor",
+    "logical_cores": 8,
+    "os": "win32"
+  },
+  "created": "2026-12-22T15:49:12Z",
+  "updated": "2026-12-22T15:54:30Z",
+  "seconds": 317.7,
+  "penta": [
+    11,
+    62,
+    140,
+    67,
+    8
+  ],
+  "wld": [
+    157,
+    158,
+    261
+  ],
+  "issues": {},
+  "result": {
+    "games": 576,
+    "elo": -0.6032,
+    "ci95": 16.9405,
+    "nelo": -1.0111,
+    "nelo_ci95": 28.3739,
+    "los": 0.4722
+  },
+  "conclusion": "No gain in 576 games. Two faults were found: nodes whose moves had been pruned returned a bound that ignored them, and pruned moves counted as tried. C2 repeats the test without them.",
+  "verdict": "repeated as C2"
+}

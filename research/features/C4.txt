@@ -1,0 +1,13 @@
+# C4: in which direction should the pruning by chance move?
+#
+# The base prunes late quiet moves by their fitted chance to refute (C2, as strong as Stockfish's
+# four rules). The values come from a fit to single nodes, not from games.
+
+old:      chPrune=0                     # Stockfish's rules again
+looser:   chBase+=400                   # prune less
+steeper:  chSlope+=120 chBase-=360      # more below depth 3, less above
+history:  chMain=69 chPawn=50 chCont1=31 chCont2=18 chCont3=7 chCont4=6    # three quarters of the weight
+gap:      chGap=870 chGapInv=461        # the static evaluation counts a quarter more
+losing:   chLosing=500 chLoss=1230      # material loss counts less
+count:    chCount=985 chBase+=450       # the number of moves tried counts a third more
+noBound:  chBound=0                     # the returned bound ignores what was pruned

@@ -1,0 +1,83 @@
+{
+  "id": "C2-prune",
+  "kind": "match",
+  "title": "Late quiet moves pruned by their fitted chance to refute, with an honest bound",
+  "status": "done",
+  "decision": "completed",
+  "hypothesis": "As C1, but a node whose moves were pruned returns a bound that allows for them, as Stockfish's futility rule does, and pruned moves do not count as tried.",
+  "candidate": {
+    "name": "bobby-chance2",
+    "commit": "6d2ee9efac",
+    "dirty": "9f630d41",
+    "source_tree": "",
+    "bench": 2586089,
+    "compiler": "clang",
+    "compiler_version": "clang version 23.1.8 (https://github.com/msys2/MINGW-packages 76c1cbab809b8c8bc3e32456db51b6da69fe1d60)",
+    "arch": "x86-64-avx512icl",
+    "pgo": false,
+    "extra": "-DBOBBY_TUNE",
+    "patch": "",
+    "network": "nn-f12a5c2e781c.nnue",
+    "sha256": "47375401c12a13fb920ddd80377fd437f4473f82880c5817129be26a21606587"
+  },
+  "reference": {
+    "name": "bobby-chance2",
+    "commit": "6d2ee9efac",
+    "dirty": "9f630d41",
+    "source_tree": "",
+    "bench": 2586089,
+    "compiler": "clang",
+    "compiler_version": "clang version 23.1.8 (https://github.com/msys2/MINGW-packages 76c1cbab809b8c8bc3e32456db51b6da69fe1d60)",
+    "arch": "x86-64-avx512icl",
+    "pgo": false,
+    "extra": "-DBOBBY_TUNE",
+    "patch": "",
+    "network": "nn-f12a5c2e781c.nnue",
+    "sha256": "47375401c12a13fb920ddd80377fd437f4473f82880c5817129be26a21606587"
+  },
+  "options_candidate": {
+    "shallow_chPrune": "1"
+  },
+  "options_reference": {},
+  "limit": "nodes=20000",
+  "node_clock": false,
+  "threads": 1,
+  "hash": 16,
+  "book": "screen",
+  "opening_offset": 399000,
+  "variant": "standard",
+  "max_games": 1600,
+  "chunk": 200,
+  "concurrency": 6,
+  "hardware": {
+    "cpu": "AMD Ryzen 7 7800X3D 8-Core Processor",
+    "logical_cores": 8,
+    "os": "win32"
+  },
+  "created": "2026-12-22T15:55:34Z",
+  "updated": "2026-12-22T16:10:45Z",
+  "seconds": 911.1,
+  "penta": [
+    19,
+    181,
+    388,
+    196,
+    16
+  ],
+  "wld": [
+    446,
+    437,
+    717
+  ],
+  "issues": {},
+  "result": {
+    "games": 1600,
+    "elo": 1.9543,
+    "ci95": 9.6792,
+    "nelo": 3.4384,
+    "nelo_ci95": 17.0243,
+    "los": 0.6539
+  },
+  "conclusion": "As strong as the four rules it replaces, not stronger, although it is better at single nodes at every depth.",
+  "verdict": "dropped"
+}

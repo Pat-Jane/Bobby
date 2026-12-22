@@ -1,0 +1,279 @@
+diff --git a/src/search.cpp b/src/search.cpp
+index 7d883a89..029bd28f 100644
+--- a/src/search.cpp
++++ b/src/search.cpp
+@@ -19,6 +19,13 @@
+ 
+ #include "search.h"
+ 
++#ifdef PROBE
++    #include <cstdio>
++    #include <cstdlib>
++    #include <cstring>
++    #include "attacks.h"
++#endif
++
+ #include <algorithm>
+ #include <array>
+ #include <atomic>
+@@ -53,6 +60,51 @@
+ 
+ namespace Stockfish {
+ 
++#ifdef PROBE
++// In sampled nodes every move is searched to every depth, and nothing is pruned. The records tell
++// which moves could have refuted the position, what finding that out costs, and what the rules for
++// pruning and reductions would have done with each of them.
++namespace Probe {
++struct Node {
++    u8  depth, n, ply, priorCount;
++    u16 flags;
++    i16 gap, evalGap, correction, priorStat, ttGap;
++    u8  ttDepth, cutoffs, pieces, pad;
++};
++struct Entry {
++    u8  pt, from, to, kind;
++    i16 h[8];
++    i16 captHist, value, victim, see;
++    i32 stat;
++    u16 flags;
++    u8  pruned;
++    i8  lmrDepth, d;
++    u8  pad;
++    i16 r;
++    u16 high, gain;
++    u32 nodes[12];
++    i16 deep, spare;  // how far a search three plies deeper is above alpha
++};
++static_assert(sizeof(Node) == 20 && sizeof(Entry) == 96);
++constexpr int MaxDepth = 12;
++std::string path = std::getenv("BOBBY_DUMP") ? std::getenv("BOBBY_DUMP") : "";
++std::FILE*  heads   = path.empty() ? nullptr : std::fopen((path + ".nodes").c_str(), "ab");
++std::FILE*  entries = path.empty() ? nullptr : std::fopen((path + ".moves").c_str(), "ab");
++u64         state   = std::getenv("BOBBY_SEED") ? std::atoi(std::getenv("BOBBY_SEED")) * 0x9E3779B97F4A7C15ULL + 1 : 88172645463325252ULL;
++double      rate    = std::getenv("BOBBY_RATE") ? std::atoi(std::getenv("BOBBY_RATE")) / 100.0 : 1.0;
++bool        active  = false;
++const int   mode    = std::getenv("BOBBY_MODE") ? std::atoi(std::getenv("BOBBY_MODE")) : 0;
++bool        draw(Depth depth) {
++    static constexpr double Every[MaxDepth + 1] = {0, 600, 500, 450, 500, 400, 220, 200, 190, 150, 140, 100, 80};
++    if (active || !heads || depth < 1 || depth > MaxDepth)
++        return false;
++    state ^= state << 13, state ^= state >> 7, state ^= state << 17;
++    return double(state >> 11) / double(1ULL << 53) * Every[depth] < rate;
++}
++int clip(int v) { return std::clamp(v, -32000, 32000); }
++}
++#endif
++
+ inline int lmr_history(int history, int depth) {
+     // The weighted sum of four i16 histories has magnitude below 2^18.
+     // Rounding the reciprocal up adds less than 2^-14 to the quotient
+@@ -1267,6 +1319,196 @@ moves_loop:  // When in check, search starts here
+       (ss - 4)->continuationHistory, (ss - 5)->continuationHistory, (ss - 6)->continuationHistory};
+ 
+ 
++#ifdef PROBE
++    if (!PvNode && !excludedMove && !ss->inCheck && !seekMate && !is_decisive(beta) && pos.non_pawn_material(us)
++        && Probe::draw(depth))
++    {
++        Probe::active        = true;
++        const u64 nodesSoFar = nodes;
++        const int cutoffs    = (ss + 1)->cutoffCnt;
++        static Probe::Entry list[MAX_MOVES];
++
++        Probe::Node head{};
++        head.depth      = u8(depth);
++        head.ply        = u8(std::min(ss->ply, 255));
++        head.priorCount = u8(std::min((ss - 1)->moveCount, 255));
++        head.flags = u16(improving | cutNode << 1 | allNode << 2 | ss->ttPv << 3 | bool(ttData.move) << 4 | ttCapture << 5
++                         | priorCapture << 6 | ss->ttHit << 7 | opponentWorsening << 8 | ((ttData.bound & BOUND_LOWER) != 0) << 9
++                         | ((ttData.bound & BOUND_UPPER) != 0) << 10 | is_valid(ttData.value) << 11 | ss->followPV << 12);
++        head.gap        = i16(Probe::clip(alpha - ss->staticEval));
++        head.evalGap    = i16(Probe::clip(alpha - eval));
++        head.correction = i16(Probe::clip(int(correctionValue / 65536)));
++        head.priorStat  = i16(Probe::clip((ss - 1)->statScore / 4));
++        head.ttGap      = is_valid(ttData.value) ? i16(Probe::clip(ttData.value - alpha)) : i16(-32001);
++        head.ttDepth    = u8(std::clamp(int(ttData.depth) + 8, 0, 255));
++        head.cutoffs    = u8(cutoffs);
++        head.pieces     = u8(popcount(pos.pieces()));
++
++        // What the ordering of quiet moves knows, and what it does not
++        const Color    them      = ~us;
++        const Bitboard byPawn    = pos.threats_by(PAWN);
++        const Bitboard byMinor   = pos.threats_by(KNIGHT) | pos.threats_by(BISHOP);
++        const Bitboard byRook    = pos.threats_by(ROOK);
++        const Bitboard byAny     = pos.threats_by(ALL_PIECES);
++        const Square   theirKing = pos.square<KING>(them);
++        const auto     toKing    = [&](Square s) {
++            return std::max(std::abs(int(file_of(s)) - int(file_of(theirKing))), std::abs(int(rank_of(s)) - int(rank_of(theirKing))));
++        };
++
++        MovePicker pm(pos, ttData.move, depth, &mainHistory, &lowPlyHistory, &captureHistory, contHist, &sharedHistory, ss->ply);
++        int        count = 0;
++        bool       skip  = false;
++        Move       m;
++        while ((m = pm.next_move()) != Move::none())
++        {
++            Probe::Entry& e = list[count];
++            std::memset(&e, 0, sizeof(e));
++            ss->moveCount           = ++count;
++            const bool      cap     = pos.capture_stage(m);
++            const bool      check   = pos.gives_check(m);
++            const Piece     pc      = pos.moved_piece(m);
++            const PieceType pt      = type_of(pc);
++            const Square    from    = m.from_sq(), to = m.to_sq();
++            const Piece     victim  = pos.piece_on(to);
++            const Depth     nd      = depth - 1;
++            int             r       = reduction(improving, depth, count);
++            if (ss->ttPv)
++                r += ap.ttPvPrune;
++
++            // The rules of step 15. Every rule is asked, whatever the others say.
++            if (skip && !cap)
++                e.pruned |= 1;
++            if (count >= (ap.lmpBase + depth * depth * ap.lmpScale / 1024) / (2 - improving))
++                skip = true;
++            int lmrDepth = nd - r / 1024;
++            if (cap || check)
++            {
++                const int captHist = capture_entry(captureHistory, pos, m, byAny);
++                if (!check && lmrDepth < 8
++                    && ss->staticEval + ap.captFutBase + ap.captFutDepth * lmrDepth + PieceValue[victim] + ap.captFutHist * captHist / 1024 <= alpha)
++                    e.pruned |= 16;
++                const int margin = ap.captSee * depth + captHist * 33 / 1024;
++                if ((alpha >= VALUE_DRAW || pos.non_pawn_material(us) != PieceValue[pc]) && !pos.see_ge(m, -margin))
++                    e.pruned |= 32;
++                e.captHist = i16(captHist);
++            }
++            else
++            {
++                int history = (961 * (*contHist[0])[pc][to] + 923 * (*contHist[1])[pc][to] + 1012 * sharedHistory.pawn_entry(pos)[pc][to]) / 1024;
++                if (history < -ap.histPrune * depth)
++                    e.pruned |= 2;
++                history += ap.pruneMain * mainHistory[us][m.raw()] / 32;
++                lmrDepth += lmr_history(history, depth) * ap.histLmr / 1024;
++                if (lmrDepth < 12 && ss->staticEval + ap.quietFutDepth * lmrDepth + ap.quietFutAlpha * (ss->staticEval > alpha) + ap.quietFutBase <= alpha)
++                    e.pruned |= 4;
++                lmrDepth = std::max(lmrDepth, 0);
++                if (!pos.see_ge(m, -ap.quietSee * lmrDepth * lmrDepth))
++                    e.pruned |= 8;
++            }
++
++            e.pt = u8(pt), e.from = u8(int(from) ^ (56 * us)), e.to = u8(int(to) ^ (56 * us));
++            e.kind   = u8(cap | check << 1 | (m == ttData.move) << 2 | (m.type_of() == PROMOTION) << 3 | (m.type_of() == EN_PASSANT) << 4 | (to == prevSq && priorCapture) << 5);
++            e.value  = i16(PieceValue[pt]);
++            e.victim = i16(PieceValue[victim]);
++            if (!cap)
++            {
++                e.h[0] = mainHistory[us][m.raw()];
++                e.h[1] = sharedHistory.pawn_entry(pos)[pc][to];
++                e.h[2] = (*contHist[0])[pc][to], e.h[3] = (*contHist[1])[pc][to], e.h[4] = (*contHist[2])[pc][to];
++                e.h[5] = (*contHist[3])[pc][to], e.h[6] = (*contHist[5])[pc][to];
++                e.h[7] = ss->ply < LOW_PLY_HISTORY_SIZE ? i16(Probe::clip(8 * lowPlyHistory[ss->ply][m.raw()] / (1 + ss->ply))) : i16(0);
++            }
++            int lo = -4000, hi = 4000;  // the value of the static exchange
++            while (hi - lo > 1)
++            {
++                const int mid = (lo + hi) / 2;
++                (pos.see_ge(m, mid) ? lo : hi) = mid;
++            }
++            e.see = i16(lo);
++            const Bitboard lesser  = pt == QUEEN ? byRook | byMinor | byPawn : pt == ROOK ? byMinor | byPawn : pt == KNIGHT || pt == BISHOP ? byPawn : 0;
++            const Bitboard attacks = pt == PAWN ? Attacks::attacks_bb(PAWN, to, us) : Attacks::attacks_bb(pt, to, pos.pieces() ^ from);
++            const Bitboard targets = attacks & pos.pieces(them);
++            const bool     bigger  = pt == PAWN ? bool(targets & ~pos.pieces(them, PAWN)) : pt == KNIGHT || pt == BISHOP ? bool(targets & pos.pieces(them, ROOK, QUEEN)) : pt == ROOK ? bool(targets & pos.pieces(them, QUEEN)) : false;
++            const bool     loose   = targets & ~byAny & ~pos.pieces(them, PAWN, KING);
++            const bool     direct  = pos.check_squares(pt) & to;
++            e.flags = u16(bool(lesser & from) | bool(lesser & to) << 1 | direct << 2 | (direct && lo >= -75) << 3 | bool(byPawn & to) << 4 | bool(byAny & to) << 5
++                          | bool(byAny & from) << 6 | bigger << 7 | loose << 8 | bool(pos.attackers_to(to) & pos.pieces(us) & ~square_bb(from)) << 9
++                          | (m.type_of() == CASTLING) << 10 | (lo >= 0) << 11 | (toKing(to) < toKing(from)) << 12 | (toKing(to) <= 2) << 13
++                          | (pt == PAWN && relative_rank(us, to) >= RANK_6) << 14 | bool(pos.pieces(us, PAWN) & Attacks::attacks_bb(PAWN, to, them)) << 15);
++
++            do_move(pos, m, check, cap, *ss);
++
++            // The reduction of step 18
++            if (ss->ttPv)
++                r -= ap.ttPvPrune + ap.ttPvLmr + (is_valid(ttData.value) && ttData.value > alpha) * ap.ttPvLmrValue
++                   + (ttData.depth >= depth) * (ap.ttPvLmrDepth + cutNode * ap.ttPvLmrCut);
++            r += ap.lmrOffset;
++            r -= count * ap.lmrMoveCount;
++            r -= std::abs(correctionValue) / ap.lmrCorr;
++            if (cutNode)
++                r += ap.lmrCut + ap.lmrCutNoTt * !ttData.move;
++            if (ttCapture)
++                r += ap.lmrTtCapture;
++            if ((ss + 1)->cutoffCnt > 1)
++                r += ap.lmrCutoff + ap.lmrCutoffMany * ((ss + 1)->cutoffCnt > 2) + ap.lmrCutoffAll * allNode;
++            else if (m == ttData.move)
++                r -= ap.lmrTtMove;
++            if (cap)
++                ss->statScore = (ap.statCapture * int(PieceValue[pos.captured_piece()]) + 124 * *ss->captureEntry) / 128;
++            else
++                ss->statScore = (ap.statMain * mainHistory[us][m.raw()] + 1160 * (*contHist[0])[pc][to] + 1082 * (*contHist[1])[pc][to]) / 1024;
++            r -= ss->statScore * ap.lmrStat / 4096;
++            if (!cap && !is_decisive(alpha))
++                r += 3 * std::clamp(alpha - eval, -64, 96);
++            if (allNode)
++                r += r * 268 / (256 * depth + 286);
++
++            const Depth d = depth >= 2 && count > 1 ? std::max(1, nd + std::min(-r / 1024, ss->ply < 2 * rootDepth ? 2 : 0)) : nd;
++            e.stat = ss->statScore, e.r = i16(Probe::clip(r)), e.lmrDepth = i8(lmrDepth), e.d = i8(d);
++
++            const int before = (ss + 1)->cutoffCnt;
++            int       after  = before;
++            Value     last   = VALUE_ZERO;
++            for (Depth k = 0; k <= std::min(nd, Probe::MaxDepth - 1); ++k)
++            {
++                // Only the engine's own reduced search and the full one, or only the full one
++                if (Probe::mode && Probe::mode < 3 && k != nd && (Probe::mode == 2 || k != d))
++                    continue;
++                (ss + 1)->cutoffCnt = before;
++                ss->reduction       = nd - k;
++                const u64 start     = nodes;
++                last                = -search<NonPV>(pos, ss + 1, -(alpha + 1), -alpha, k, k < nd ? true : !cutNode);
++                e.nodes[k]          = u32(u64(nodes) - start);
++                e.high |= (last > alpha) << k;
++                if (k <= d)
++                    after = (ss + 1)->cutoffCnt;
++            }
++            ss->reduction       = 0;
++            (ss + 1)->cutoffCnt = after;
++            e.gain              = u16(i16(Probe::clip(last - alpha)));
++            if (Probe::mode == 3)
++            {
++                const u64 start = nodes;
++                const int saved = (ss + 1)->cutoffCnt;
++                last            = -search<NonPV>(pos, ss + 1, -(alpha + 1), -alpha, nd + 3, !cutNode);
++                e.deep          = i16(Probe::clip(last - alpha));
++                e.high |= (last > alpha) << 15;
++                e.spare             = i16(std::min<u64>(u64(nodes) - start, 32000));
++                (ss + 1)->cutoffCnt = saved;
++            }
++            undo_move(pos, m);
++        }
++        head.n = u8(count);
++        std::fwrite(&head, sizeof(head), 1, Probe::heads);
++        std::fwrite(list, sizeof(Probe::Entry), count, Probe::entries);
++
++        nodes               = nodesSoFar;
++        (ss + 1)->cutoffCnt = cutoffs;
++        ss->statScore       = 0;
++        Probe::active       = false;
++    }
++#endif
++
+     MovePicker mp(pos, ttData.move, depth, &mainHistory, &lowPlyHistory, &captureHistory, contHist,
+                   &sharedHistory, ss->ply);
+ 
+@@ -2204,6 +2446,11 @@ Move Skill::pick_best(const RootMoves& rootMoves, usize multiPV) {
+ // and to print debug info.
+ void SearchManager::check_time(Search::Worker& worker) {
+ 
++#ifdef PROBE
++    if (Probe::active)
++        return;
++#endif
++
+     if (--callsCnt > 0)
+         return;
+ 

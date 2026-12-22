@@ -1,0 +1,245 @@
+diff --git a/src/adaptive.h b/src/adaptive.h
+index a1063c76..71631a37 100644
+--- a/src/adaptive.h
++++ b/src/adaptive.h
+@@ -220,7 +220,45 @@ constexpr double DeepMs    = 120;
+ #define ADAPTIVE_CLOCK(X) \
+     X(tmHorizon, 25, 0, 50) \
+     X(tmReserve, 90, 0, 400) \
+-    X(tmLag, 1, 0, 1)
++    X(tmLag, 1, 0, 1) \
++    /* The chance that a late quiet move refutes, in log odds with 1024 for one unit */ \
++    X(chPrune, 0, 0, 1) \
++    X(chBound, 1, 0, 1) \
++    X(chBase, 2240, -4000, 12000) \
++    X(chSlope, 343, -1000, 2000) \
++    X(chLmr, 0, 0, 1) \
++    X(chA, -1024, -12000, 12000) \
++    X(chB, 922, 0, 6000) \
++    X(chMain, 92, 0, 1000) \
++    X(chPawn, 66, 0, 1000) \
++    X(chCont1, 41, 0, 1000) \
++    X(chCont2, 24, 0, 1000) \
++    X(chCont3, 9, 0, 1000) \
++    X(chCont4, 8, 0, 1000) \
++    X(chLosing, 829, -4000, 8000) \
++    X(chLoss, 2048, 0, 20000) \
++    X(chEscape, 246, 0, 4000) \
++    X(chFrom, 440, -4000, 4000) \
++    X(chBigger, 686, -4000, 4000) \
++    X(chLoose, 553, -4000, 4000) \
++    X(chCastle, 532, -4000, 4000) \
++    X(chCloser, 225, -4000, 4000) \
++    X(chPassed, 235, -4000, 4000) \
++    X(chOne, -2284, -12000, 12000) \
++    X(chDepthInv, 399, -4000, 4000) \
++    X(chDepthLog, 307, -4000, 4000) \
++    X(chGap, 696, 0, 4000) \
++    X(chGapInv, 369, 0, 4000) \
++    X(chGapLow, 553, 0, 4000) \
++    X(chGapSquare, 21, 0, 200) \
++    X(chImproving, 276, -4000, 4000) \
++    X(chCutNode, 256, -4000, 4000) \
++    X(chTtPv, 543, -4000, 4000) \
++    X(chTtCapture, 338, -4000, 4000) \
++    X(chPriorCapture, 450, -4000, 4000) \
++    X(chTtUpper, 307, -4000, 4000) \
++    X(chPriorStat, 164, 0, 2000) \
++    X(chCount, 758, 0, 4000)
+ 
+ // Fixed point log2: exact at powers of two, linear in between. Integer arithmetic keeps
+ // the search reproducible on every platform.
+diff --git a/src/search.cpp b/src/search.cpp
+index 7d883a89..f0b66d32 100644
+--- a/src/search.cpp
++++ b/src/search.cpp
+@@ -34,6 +34,7 @@
+ #include <string>
+ #include <utility>
+ 
++#include "attacks.h"
+ #include "bitboard.h"
+ #include "evaluate.h"
+ #include "history.h"
+@@ -53,6 +54,15 @@
+ 
+ namespace Stockfish {
+ 
++namespace {
++const auto LogTable = [] {
++    std::array<int, 256> t{};
++    for (int i = 1; i < 256; ++i)
++        t[i] = int(std::lround(1024 * std::log(i)));
++    return t;
++}();
++}
++
+ inline int lmr_history(int history, int depth) {
+     // The weighted sum of four i16 histories has magnitude below 2^18.
+     // Rounding the reciprocal up adds less than 2^-14 to the quotient
+@@ -1273,6 +1283,13 @@ moves_loop:  // When in check, search starts here
+     value = bestValue;
+ 
+     int moveCount = 0;
++    int movesSeen = 0;  // also counts the quiet moves that are pruned beyond the move count limit
++
++    // Bobby: late quiet moves are judged by their chance to refute
++    const bool byChance   = (Adaptive::chPrune || Adaptive::chLmr) && !PvNode && !ss->inCheck && !excludedMove && !is_decisive(beta);
++    const int  nodeChance = byChance ? chance_of_node(pos, ss, alpha - ss->staticEval, depth, improving, cutNode, ttCapture,
++                                                      (ttData.bound & BOUND_UPPER) != 0)
++                                     : 0;
+ 
+     // Step 14. Loop through all legal moves until no moves remain
+     // or a beta cutoff occurs.
+@@ -1290,6 +1307,7 @@ moves_loop:  // When in check, search starts here
+             continue;
+ 
+         ss->moveCount = ++moveCount;
++        ++movesSeen;
+ 
+         if (rootNode && is_mainthread() && nodes > NODES_LIMIT_OUTPUT)
+             main_manager()->updates.onIter(
+@@ -1307,6 +1325,9 @@ moves_loop:  // When in check, search starts here
+ 
+         int r = reduction(improving, depth, moveCount);
+ 
++        const bool judged = byChance && moveCount > 1 && !capture && !givesCheck && move != ttData.move;
++        const int  chance = judged ? nodeChance + chance_of_move(pos, move, contHist) - Adaptive::chCount * LogTable[std::min(movesSeen, 255)] / 1024 : 0;
++
+         // Decrease reduction for PvNodes
+         if (PvNode)
+             r -= ap.redPv;
+@@ -1321,7 +1342,16 @@ moves_loop:  // When in check, search starts here
+         if (!rootNode && pos.non_pawn_material(us) && !is_loss(bestValue))
+         {
+             // Skip quiet moves if movecount exceeds our threshold
+-            if (moveCount >= (ap.lmpBase + depth * depth * ap.lmpScale / 1024) / (2 - improving))
++            const int countLimit = (ap.lmpBase + depth * depth * ap.lmpScale / 1024) / (2 - improving);
++            if (Adaptive::chPrune && byChance)
++            {
++                if (moveCount > countLimit && givesCheck && !capture)
++                {
++                    ss->moveCount = --moveCount;
++                    continue;
++                }
++            }
++            else if (moveCount >= countLimit)
+                 mp.skip_quiet_moves();
+ 
+             // Reduced depth of the next LMR search
+@@ -1351,6 +1381,27 @@ moves_loop:  // When in check, search starts here
+                     && !pos.see_ge(move, -margin))
+                     continue;
+             }
++            else if (Adaptive::chPrune && judged)
++            {
++                if (chance < -(Adaptive::chBase + Adaptive::chSlope * depth))
++                {
++                    // The bound that this node returns has to allow for what was not searched
++                    int history = (961 * (*contHist[0])[movedPiece][move.to_sq()]
++                                   + 923 * (*contHist[1])[movedPiece][move.to_sq()]
++                                   + 1012 * sharedHistory.pawn_entry(pos)[movedPiece][move.to_sq()])
++                                / 1024;
++                    history += ap.pruneMain * mainHistory[us][move.raw()] / 32;
++                    lmrDepth += lmr_history(history, depth) * ap.histLmr / 1024;
++                    const Value futilityValue = std::min(
++                      alpha, Value(ss->staticEval + ap.quietFutDepth * lmrDepth
++                                   + ap.quietFutAlpha * (ss->staticEval > alpha) + ap.quietFutBase));
++                    if (Adaptive::chBound && bestValue <= futilityValue && !is_win(futilityValue))
++                        bestValue = futilityValue;
++                    if (moveCount > countLimit)
++                        ss->moveCount = --moveCount;
++                    continue;
++                }
++            }
+             else if (!ss->followPV || !PvNode)
+             {
+                 int history = (961 * (*contHist[0])[movedPiece][move.to_sq()]
+@@ -1523,6 +1574,9 @@ moves_loop:  // When in check, search starts here
+             if (allNode)
+                 r += r * 268 / (256 * depth + 286);
+ 
++            if (Adaptive::chLmr && judged)
++                r = std::max(0, Adaptive::chA - int(i64(Adaptive::chB) * chance / 1024) + 512);
++
+             // When seeking a mate, reduce non-checking moves more and checking moves less
+             if (seekMate && r > 0)
+                 r += (givesCheck ? -r : r) / 4;
+@@ -1986,6 +2040,64 @@ Value Search::Worker::qsearch(Position& pos, Stack* ss, Value alpha, Value beta)
+     return bestValue;
+ }
+ 
++// The chance that a late quiet move fails high when it is searched to full depth, in log odds
++// with 1024 for one unit. This is the part that the moves of a node have in common.
++int Search::Worker::chance_of_node(
++  const Position& pos, const Stack* ss, Value gap, Depth d, bool improving, bool cutNode, bool ttCapture, bool ttUpper) const {
++    using namespace Adaptive;
++    const int g = std::clamp(int(gap), -400, 1200);
++    return chOne + chDepthInv / d + chDepthLog * LogTable[std::min(d, 255)] / 1024 - g * (chGap + chGapInv / d) / 100
++         + chGapLow * std::min(g, 0) / 100 + chGapSquare * g * g / 10000 + chImproving * improving + chCutNode * cutNode
++         - chTtPv * ss->ttPv - chTtCapture * ttCapture - chPriorCapture * bool(pos.captured_piece()) - chTtUpper * ttUpper
++         - chPriorStat * (ss - 1)->statScore / 8192;
++}
++
++// And this is what the move itself adds
++int Search::Worker::chance_of_move(const Position& pos, Move m, const PieceToHistory* const* contHist) const {
++    using namespace Adaptive;
++    const Color     us   = pos.side_to_move();
++    const Square    from = m.from_sq(), to = m.to_sq();
++    const Piece     pc   = pos.moved_piece(m);
++    const PieceType pt   = type_of(pc);
++
++    int c = chMain * mainHistory[us][m.raw()] + chPawn * sharedHistory.pawn_entry(pos)[pc][to] + chCont1 * (*contHist[0])[pc][to]
++          + chCont2 * (*contHist[1])[pc][to] + chCont3 * (*contHist[2])[pc][to] + chCont4 * (*contHist[3])[pc][to];
++    c /= 1024;
++
++    const Bitboard byPawn  = pos.threats_by(PAWN);
++    const Bitboard byMinor = byPawn | pos.threats_by(KNIGHT) | pos.threats_by(BISHOP);
++    const Bitboard lesser  = pt == QUEEN ? byMinor | pos.threats_by(ROOK) : pt == ROOK ? byMinor : pt == KNIGHT || pt == BISHOP ? byPawn : 0;
++    const Bitboard byAny   = pos.threats_by(ALL_PIECES);
++
++    // Only a move to an attacked square can lose material
++    if ((byAny & to) && ((lesser & to) || !pos.see_ge(m, 0)))
++        c -= chLosing + chLoss * PieceValue[pt] / 1000;
++    if (lesser & from)
++        c += chEscape * PieceValue[pt] / 1000;
++    if (byAny & from)
++        c += chFrom;
++
++    const Bitboard attacks = pt == PAWN ? Attacks::attacks_bb(PAWN, to, us) : Attacks::attacks_bb(pt, to, pos.pieces() ^ from);
++    const Bitboard targets = attacks & pos.pieces(~us);
++    if (targets & ~byAny & ~pos.pieces(PAWN, KING))
++        c += chLoose;
++    if (pt == PAWN                     ? targets & ~pos.pieces(PAWN)
++        : pt == KNIGHT || pt == BISHOP ? targets & pos.pieces(ROOK, QUEEN)
++        : pt == ROOK                   ? targets & pos.pieces(QUEEN)
++                                       : 0)
++        c += chBigger;
++    if (m.type_of() == CASTLING)
++        c += chCastle;
++    if (pt == PAWN && relative_rank(us, to) >= RANK_6)
++        c += chPassed;
++
++    const Square king     = pos.square<KING>(~us);
++    const auto   distance = [&](Square s) {
++        return std::max(std::abs(int(file_of(s)) - int(file_of(king))), std::abs(int(rank_of(s)) - int(rank_of(king))));
++    };
++    return c + chCloser * (distance(to) < distance(from));
++}
++
+ int Search::Worker::reduction(bool i, Depth d, int mn) const {
+     const int reductionScale = reductions[d] * reductions[mn] * ap.redScale / 1024;
+     return reductionScale + !i * reductionScale * ap.redImproving / 512 + ap.redOffset;
+diff --git a/src/search.h b/src/search.h
+index 8a10b840..040b4b51 100644
+--- a/src/search.h
++++ b/src/search.h
+@@ -372,6 +372,8 @@ class Worker {
+     template<NodeType nodeType>
+     Value qsearch(Position& pos, Stack* ss, Value alpha, Value beta);
+ 
++    int chance_of_node(const Position&, const Stack*, Value gap, Depth, bool improving, bool cutNode, bool ttCapture, bool ttUpper) const;
++    int chance_of_move(const Position&, Move, const PieceToHistory* const*) const;
+     int reduction(bool i, Depth d, int mn) const;
+ 
+     // Pointer to the search manager, only allowed to be called by the main thread
