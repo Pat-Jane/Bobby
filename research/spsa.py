@@ -77,13 +77,15 @@ class Engine:
         self.send("isready")
         self.read("readyok")
 
-    def go(self, position: str, limit: int | tuple[int, int]) -> tuple[str, int]:
+    def go(self, position: str, limit: int | tuple[int, int], clocks: tuple[float, float] | None = None) -> tuple[str, int]:
+        self.last = ""
         self.send(position)
         if isinstance(limit, int):
             self.send(f"go nodes {limit}")
-        else:  # the engine keeps its own clock in nodes, so the times are only read once per game
+        else:  # the engine keeps its own clock in nodes, so its own time is only read once per game
             base, inc = limit
-            self.send(f"go wtime {base} btime {base} winc {inc} binc {inc}")
+            white, black = clocks or (base, base)
+            self.send(f"go wtime {max(white, 1):.0f} btime {max(black, 1):.0f} winc {inc} binc {inc}")
         best, info = self.read("bestmove")
         m = re.search(r" score (cp|mate) (-?\d+)", info)
         cp = 0
@@ -148,7 +150,7 @@ def duel(x: dict, fens: list[str], workers: int) -> dict:
                 played = []
                 for flip in (0, 1):
                     moves: list[str] = []
-                    s = play_game(sides[flip], sides[1 - flip], fen, limit, moves)
+                    s = play_game(sides[flip], sides[1 - flip], fen, limit, moves, x.get("both_clocks", False))
                     played.append((1 - s if flip else s, flip, moves))
                 with lock:
                     penta[round(2 * sum(p[0] for p in played))] += 1
@@ -171,8 +173,10 @@ def duel(x: dict, fens: list[str], workers: int) -> dict:
     return {"penta": penta, "wld": wld, "issues": {}, "games": games}
 
 
-def play_game(first: Engine, second: Engine, fen: str, limit: int | tuple[int, int], moves: list[str] | None = None) -> float:
+def play_game(first: Engine, second: Engine, fen: str, limit: int | tuple[int, int], moves: list[str] | None = None,
+              both_clocks: bool = False) -> float:
     """Play one game and return the score of `first`, who moves first. `moves` receives the game.
+    With `both_clocks` each engine is told what is left on both clocks.
 
     A game ends by the rules of chess, or earlier by Fishtest's adjudication: a loss after three own
     moves at or below -600, a draw after move 34 when eight consecutive moves by each side stay
@@ -184,10 +188,15 @@ def play_game(first: Engine, second: Engine, fen: str, limit: int | tuple[int, i
     moves = [] if moves is None else moves
     bad = [0, 0]
     quiet = 0
+    clock = {True: float(limit[0]), False: float(limit[0])} if both_clocks else {}  # by colour, True is White
     while len(moves) < 400:
         side = len(moves) & 1
         eng = (first, second)[side]
-        best, cp = eng.go(f"position fen {fen}" + (" moves " + " ".join(moves) if moves else ""), limit)
+        best, cp = eng.go(f"position fen {fen}" + (" moves " + " ".join(moves) if moves else ""), limit,
+                          (clock[True], clock[False]) if clock else None)
+        if clock:
+            used = re.search(r" nodes (\d+)", eng.last)
+            clock[board.white] += limit[1] - (int(used[1]) / NODES_PER_MS if used else 0)
         if best == "(none)":  # mated or stalemated
             return 0.5 if cp > -30000 else float(side)
         moves.append(best)

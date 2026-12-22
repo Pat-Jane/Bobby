@@ -26,6 +26,7 @@ import json
 import math
 import os
 import pathlib
+import random
 import re
 import shlex
 import shutil
@@ -178,7 +179,8 @@ def discard(folder: pathlib.Path) -> None:
 
 
 def build(name: str, ref: str | None, comp: str, arch: str | None, jobs: int,
-          extra: str = "", pgo: bool = True, force: bool = False, defines: str = "", tree: Path | None = None) -> dict:
+          extra: str = "", pgo: bool = True, force: bool = False, defines: str = "", tree: Path | None = None,
+          patch: str | None = None) -> dict:
     """Build a commit, the working tree or, with `tree`, a generated copy of the sources."""
     arch = arch or native_arch()
     if tree:
@@ -200,14 +202,21 @@ def build(name: str, ref: str | None, comp: str, arch: str | None, jobs: int,
     meta_path = ENGINES / f"{name}.json"
     exe = ENGINES / f"{name}{EXE}"
     source = "" if dirty else git("rev-parse", "HEAD:src", cwd=tree)  # survives rewritten commit metadata
-    key = {"commit": sha, "dirty": dirty, "compiler": comp, "arch": arch, "extra": (extra + " " + defines).strip(), "pgo": pgo}
+    patch_id = f"{pathlib.Path(patch).name} {hashlib.sha256(pathlib.Path(patch).read_bytes()).hexdigest()[:8]}" if patch else ""
+    key = {"commit": sha, "dirty": dirty, "compiler": comp, "arch": arch, "extra": (extra + " " + defines).strip(), "pgo": pgo,
+           "patch": patch_id}
     if not force and exe.exists() and meta_path.exists():
         old = load_json(meta_path)
         if source and source == old.get("source_tree"):  # later commits that leave the engine alone do not count
             key["commit"] = old["commit"]
-        if all(old.get(k) == v for k, v in key.items()):
+        if all(old.get(k, "") == v for k, v in key.items()):
             print(f"{name}: up to date ({key['commit']}{'+' + dirty if dirty else ''}, bench {old['bench']})")
             return old
+    try:
+        if exe.exists():
+            open(exe, "r+b").close()
+    except OSError:  # a running program cannot be opened for writing
+        sys.exit(f"{name} is playing in a match right now. Wait for it, or build under another name.")
     # Build in a private copy so the working tree stays clean and builds never collide.
     ensure_net(tree / "src")
     obj = WORK / "build" / name
@@ -216,6 +225,9 @@ def build(name: str, ref: str | None, comp: str, arch: str | None, jobs: int,
     shutil.copytree(tree / "src", obj / "src",
                     ignore=shutil.ignore_patterns("*.o", "*.exe", "*.gcda", "*.profraw", "*.profdata"))
     shutil.copytree(tree / "scripts", obj / "scripts")
+    if patch:  # git must not find the repository around the copy, or it would look for the files there
+        subprocess.run(["git", "apply", "--ignore-whitespace", str(pathlib.Path(patch).resolve())], cwd=obj, check=True,
+                       env={**os.environ, "GIT_CEILING_DIRECTORIES": str(obj.parent)})
     target = "profile-build" if pgo else "build"
     cc = "clang" if comp == "clang" else ("mingw" if IS_WINDOWS else "gcc")
     # The build version string is derived from git, which the private copy does not have.
@@ -494,7 +506,7 @@ def experiment_path(eid: str) -> pathlib.Path:
 def engine_info(name: str) -> dict:
     meta = load_json(ENGINES / f"{name}.json")
     return {k: meta.get(k, "") for k in ("name", "commit", "dirty", "source_tree", "bench", "compiler",
-                                         "compiler_version", "arch", "pgo", "extra", "network", "sha256")}
+                                         "compiler_version", "arch", "pgo", "extra", "patch", "network", "sha256")}
 
 
 def hardware() -> dict:
@@ -574,6 +586,26 @@ def run_experiment(x: dict, max_minutes: float | None = None) -> dict:
     return x
 
 
+def replay(eid: str, engine: str, games: int, workers: int) -> None:
+    """Play some games of a match with a clock in nodes again, with another build as the candidate.
+    If every move is the same, the result of the match holds for that build as well."""
+    import spsa
+    x = load_json(experiment_path(eid))
+    if not x.get("node_clock") or x["threads"] > 1:
+        sys.exit("Only one thread and a clock in nodes give the same game twice.")
+    if x["reference"]["sha256"] != engine_info(x["reference"]["name"])["sha256"]:
+        sys.exit(f"{x['reference']['name']} is not the build that played {eid}.")
+    moves = lambda played: {(g["fen"], g["candidate_first"]): g["moves"] for g in played}
+    before = moves(map(json.loads, open(PGN / f"{eid}.jsonl", encoding="utf-8")))
+    fens = list(dict.fromkeys(fen for fen, _ in before))
+    fens = random.Random(eid).sample(fens, min(len(fens), games // 2))
+    after = moves(spsa.duel({**x, "candidate": engine_info(engine)}, fens, workers)["games"])
+    same = sum(before[k] == m for k, m in after.items())
+    print(f"{eid}: {same} of {len(after)} games are the same with {engine}, move by move")
+    if same < len(after):
+        sys.exit(1)
+
+
 START = time.time()
 
 
@@ -621,10 +653,13 @@ def new_experiment(a: argparse.Namespace, kind: str) -> dict:
                 sys.exit(f"{a.id} was started with a different {side} binary; use a new id")
         print("resuming", summary(x))
         return x
+    if a.both_clocks and not (a.node_clock and all(engine_info(n)["patch"].startswith("both-clocks") for n in (a.candidate, a.reference))):
+        sys.exit("--both-clocks needs --node-clock and two engines built with research/patches/both-clocks.patch")
     return {"id": a.id, "kind": kind, "title": a.title, "status": "running", "decision": None, "hypothesis": a.why,
             "candidate": engine_info(a.candidate), "reference": engine_info(a.reference),
             "options_candidate": dict(o.split("=", 1) for o in a.opt), "options_reference": dict(o.split("=", 1) for o in a.opt_ref),
-            "limit": f"nodes={a.nodes}" if a.nodes else a.tc, "node_clock": a.node_clock, "threads": a.threads, "hash": a.hash,
+            "limit": f"nodes={a.nodes}" if a.nodes else a.tc, "node_clock": a.node_clock,
+            **({"both_clocks": True} if a.both_clocks else {}), "threads": a.threads, "hash": a.hash,
             "book": a.book, "opening_offset": a.offset, "variant": a.variant,
             **({"bounds": [a.elo0, a.elo1], "alpha": 0.05, "beta": 0.05} if kind == "sprt" else {}),
             "max_games": a.games, "chunk": a.chunk, "concurrency": a.concurrency, "hardware": hardware(),
@@ -643,6 +678,7 @@ def main() -> None:
     b.add_argument("--jobs", type=int, default=4)
     b.add_argument("--extra", default="", help="extra make arguments")
     b.add_argument("--define", default="", help="extra compiler flags, e.g. -DBOBBY_TUNE")
+    b.add_argument("--patch", help="apply this patch to a copy of the sources first, see research/patches")
     b.add_argument("--no-pgo", action="store_true")
     b.add_argument("--force", action="store_true")
 
@@ -663,6 +699,8 @@ def main() -> None:
         m.add_argument("--nodes", type=int, help="fixed nodes per move instead of a clock")
         m.add_argument("--node-clock", action="store_true", help="count the clock in nodes, 1000 per millisecond, "
                                                                  "so that a busy PC does not matter")
+        m.add_argument("--both-clocks", action="store_true", help="also tell each engine the clock of the other one, as on a "
+                                                                  "real clock; needs builds with research/patches/both-clocks.patch")
         m.add_argument("--games", type=int, default=40000 if kind == "sprt" else 2000)
         m.add_argument("--elo0", type=float, default=0.0)
         m.add_argument("--elo1", type=float, default=5.0)
@@ -679,6 +717,12 @@ def main() -> None:
         m.add_argument("--why", default="", help="hypothesis being tested")
         m.add_argument("--minutes", type=float, help="stop (resumable) after this long")
 
+    r = sub.add_parser("replay", help="check that a recorded match also holds for another build")
+    r.add_argument("id")
+    r.add_argument("engine")
+    r.add_argument("--games", type=int, default=100, help="how many games to play again")
+    r.add_argument("--concurrency", type=int, default=5)
+
     q = sub.add_parser("resume", help="continue the queue in research/queue.txt")
     q.add_argument("--minutes", type=float, help="stop after about this long")
     sub.add_parser("report", help="rebuild tables and charts from the records")
@@ -690,9 +734,11 @@ def main() -> None:
         import report
         report.main()
     elif a.cmd == "build":
-        build(a.name, a.ref, a.comp, a.arch, a.jobs, a.extra, not a.no_pgo, a.force, a.define)
+        build(a.name, a.ref, a.comp, a.arch, a.jobs, a.extra, not a.no_pgo, a.force, a.define, patch=a.patch)
     elif a.cmd == "speed":
         speed(a.names, a.rounds, a.bench, a.id, a.title)
+    elif a.cmd == "replay":
+        replay(a.id, a.engine, a.games, a.concurrency)
     elif a.cmd in ("sprt", "match"):
         run_experiment(new_experiment(a, a.cmd), a.minutes)
 

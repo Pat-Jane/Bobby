@@ -1,0 +1,19 @@
+On a real clock, an engine that is behind on time takes less of it. With a clock in nodes this rule
+is off, because the engine only knows its own nodes. This patch turns it on: the opponent's time in
+the `go` command is taken as it is given. It applies to Bobby and to Stockfish, for matches that are
+played with `lab.py match --both-clocks`, and is not part of any release.
+
+--- a/src/timeman.cpp
++++ b/src/timeman.cpp
+@@ -104,5 +104,6 @@
+         // Convert from milliseconds to nodes
+         limits.time[us] = TimePoint(availableNodes);
+         limits.inc[us] *= npmsec;
++        limits.time[~us] *= npmsec;
+         limits.npmsec = npmsec;
+         moveOverhead *= npmsec;
+@@ -190,3 +191,3 @@
+     // Warning: don't remove this conditions.
+-    if (!useNodesTime && limits.movestogo != 1)
++    if (limits.movestogo != 1)
+     {
