@@ -1,0 +1,45 @@
+--- a/src/search.cpp
++++ b/src/search.cpp
+@@ -602,7 +602,9 @@
+             skill.pick_best(rootMoves, multiPV);
+ 
+         // Do we have time for the next iteration? Can we stop searching now?
+-        if (limits.use_time_management() && !threads.stop && !mainThread->stopOnPonderhit)
++        const bool report = limits.nodes && !limits.use_time_management();
++        if ((limits.use_time_management() || report) && !threads.stop
++            && !mainThread->stopOnPonderhit)
+         {
+             u64 nodesEffort = rootMoves[0].effort * 100000 / std::max(u64(1), totalEffort);
+ 
+@@ -633,6 +635,20 @@
+             double highBestMoveEffort = std::clamp(
+               interpolate(i64(nodesEffort), i64(75800), i64(104510), 0.969, 0.714), 0.693, 0.838);
+ 
++            // What the time management knows after this iteration, for research/thinking.py
++            if (report)
++                sync_cout << "info string think " << rootDepth << " " << threads.nodes_searched() << " "
++                          << UCIEngine::move(rootMoves[0].pv[0], rootPos.is_chess960()) << " "
++                          << UCIEngine::to_cp(rootMoves[0].score, rootPos) << " " << fallingEval << " "
++                          << reduction << " " << bestMoveInstability << " " << highBestMoveEffort << " "
++                          << rootDepth - lastBestMoveDepth << " " << totBestMoveChanges << " "
++                          << nodesEffort << " "
++                          << UCIEngine::to_cp(mainThread->bestPreviousAverageScore == VALUE_INFINITE
++                                                ? rootMoves[0].score
++                                                : mainThread->bestPreviousAverageScore, rootPos)
++                          << " " << (ss->inCheck ? 9999 : UCIEngine::to_cp(ss->staticEval, rootPos)) << " "
++                          << rootMoves.size() << sync_endl;
++
+             double totalTime = mainThread->tm.optimum() * fallingEval * reduction
+                              * bestMoveInstability * highBestMoveEffort;
+ 
+@@ -644,7 +660,9 @@
+ 
+             // Stop the search if we have exceeded totalTime or maximum time,
+             // or if we know that there are no better moves in the analysed line(s).
+-            if (elapsedTime > std::min(totalTime, double(mainThread->tm.maximum()))
++            if (report)
++                threads.increaseDepth = true;
++            else if (elapsedTime > std::min(totalTime, double(mainThread->tm.maximum()))
+                 || rootMoves[multiPV - 1].score >= mate_in(3) || rootMoves[0].score == mated_in(2))
+             {
+                 // If we are allowed to ponder do not stop the search now but

@@ -1,0 +1,14 @@
+# M3: less time where the game is decided or even, by the score of the previous search
+#
+# The rule that lost in P3 looked at the score of the running search. The measurement behind it (W2)
+# had used the score of the previous one. Now a move gets less time only if both agree.
+# The base is the plan by move number alone, as in M1.
+
+won:    tmWon-=40        # less time beyond 150 centipawns, down to 60% at 300
+won2:   tmWon-=35        # with both, down to 25%
+even:   tmEven-=40       # less time within 40 centipawns of zero
+use:    tmUse+=150       # more time for every move
+later:  tmHalf+=14       # the remaining candidates of M1 and M2
+drop:   tmFallIter+=60
+check:  tmCheck=130      # these two lost with the opposite sign in M1
+above:  tmAbove=130

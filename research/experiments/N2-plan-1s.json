@@ -1,0 +1,82 @@
+{
+  "id": "N2-plan-1s",
+  "kind": "match",
+  "title": "The plan by what time is worth against the plan of Bobby 0.1.0, at 1+0.01",
+  "status": "done",
+  "decision": "completed",
+  "hypothesis": "The model promises 26 Elo above Stockfish's plan at this time control; Bobby 0.1.0 has scored 21. M3 found that the value of time falls more slowly than assumed, so half of it is left at move 90 instead of 76.",
+  "candidate": {
+    "name": "bobby-m3",
+    "commit": "f44d8a0ae0",
+    "dirty": "de98be42",
+    "source_tree": "",
+    "bench": 2586089,
+    "compiler": "clang",
+    "compiler_version": "clang version 23.1.8 (https://github.com/msys2/MINGW-packages 76c1cbab809b8c8bc3e32456db51b6da69fe1d60)",
+    "arch": "x86-64-avx512icl",
+    "pgo": true,
+    "extra": "-DBOBBY_TUNE",
+    "patch": "",
+    "network": "nn-f12a5c2e781c.nnue",
+    "sha256": "d961e6c535410c5e9b472f89f20eab82b7e8562e614e9ba6ac1999aa3575da44"
+  },
+  "reference": {
+    "name": "bobby",
+    "commit": "aac61e763b",
+    "dirty": "",
+    "source_tree": "adc318301f1c0f7057b57ffdbaacb77f94e576a0",
+    "bench": 2586089,
+    "compiler": "clang",
+    "compiler_version": "clang version 23.1.8 (https://github.com/msys2/MINGW-packages 76c1cbab809b8c8bc3e32456db51b6da69fe1d60)",
+    "arch": "x86-64-avx512icl",
+    "pgo": true,
+    "extra": "",
+    "patch": "",
+    "network": "nn-f12a5c2e781c.nnue",
+    "sha256": "084d187c107deb05533ad1bcb2e86163cd937f044eeef02bdc49518d375acfbb"
+  },
+  "options_candidate": {
+    "shallow_tmHalf": "90"
+  },
+  "options_reference": {},
+  "limit": "1+0.01",
+  "node_clock": true,
+  "threads": 1,
+  "hash": 16,
+  "book": "screen",
+  "opening_offset": 384000,
+  "variant": "standard",
+  "max_games": 3000,
+  "chunk": 200,
+  "concurrency": 6,
+  "hardware": {
+    "cpu": "AMD Ryzen 7 7800X3D 8-Core Processor",
+    "logical_cores": 8,
+    "os": "win32"
+  },
+  "created": "2026-12-22T13:27:38Z",
+  "updated": "2026-12-22T14:31:44Z",
+  "seconds": 3845.8,
+  "penta": [
+    12,
+    348,
+    739,
+    380,
+    21
+  ],
+  "wld": [
+    807,
+    757,
+    1436
+  ],
+  "issues": {},
+  "result": {
+    "games": 3000,
+    "elo": 5.7911,
+    "ci95": 6.6529,
+    "nelo": 10.8257,
+    "nelo_ci95": 12.4328,
+    "los": 0.9561
+  },
+  "conclusion": "Probably a little better than the plan of 0.1.0, but 3,000 games cannot show it. The gain that counts for the targets would have to come at 10+0.1, where the model gives the plan less than one Elo."
+}

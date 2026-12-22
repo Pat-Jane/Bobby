@@ -1,0 +1,20 @@
+# M2: when to stop a search, 10+0.1 in miniature
+#
+# In the searches recorded by research/thinking.py, the best move's share of all nodes says more about
+# whether twice the time would change the move than any signal that Stockfish uses. The first group
+# lets that share, and the iterations since the last change, decide more. The base is that of M1.
+
+share:    tmShare=50       # time in proportion to (1.02 - share) to the power of 0.5
+share2:   tmShare+=30
+calm:     tmCalm=50        # 5% less for every iteration without a change, up to 15
+fallPow:  tmFallPow=60     # less weight for a falling score
+inst:     tmInstPow=130    # more weight for changes of the best move
+
+steep:    tmFall+=25       # these did well in the first 300 pairs of M1
+surprise: tmSurprise=125
+few:      tmFew=60
+won:      tmWon=70
+later:    tmHalf+=14
+drop:     tmFallIter+=60
+use:      tmUse+=100
+expected: tmExpected=80

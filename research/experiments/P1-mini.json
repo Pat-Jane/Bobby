@@ -1,0 +1,81 @@
+{
+  "id": "P1-mini",
+  "kind": "match",
+  "title": "The plan by value and score against Stockfish's, 10+0.1 in miniature",
+  "status": "done",
+  "decision": "stopped",
+  "hypothesis": "Time in proportion to what it is worth, by move number and score, gains about 9 Elo in the model of plan.py.",
+  "candidate": {
+    "name": "bobby-p1",
+    "commit": "b952351c29",
+    "dirty": "f2b59331",
+    "source_tree": "",
+    "bench": 2586089,
+    "compiler": "clang",
+    "compiler_version": "clang version 23.1.8 (https://github.com/msys2/MINGW-packages 76c1cbab809b8c8bc3e32456db51b6da69fe1d60)",
+    "arch": "x86-64-avx512icl",
+    "pgo": true,
+    "extra": "-DBOBBY_TUNE",
+    "patch": "",
+    "network": "nn-f12a5c2e781c.nnue",
+    "sha256": "40a1cfa5a945c894f86ca388a787031d2ff91aa624ddd560878975f641bbf9ae"
+  },
+  "reference": {
+    "name": "sf-dev",
+    "commit": "358d194869",
+    "dirty": "",
+    "source_tree": "",
+    "bench": 2363272,
+    "compiler": "clang",
+    "compiler_version": "clang version 23.1.8 (https://github.com/msys2/MINGW-packages 76c1cbab809b8c8bc3e32456db51b6da69fe1d60)",
+    "arch": "x86-64-avx512icl",
+    "pgo": true,
+    "extra": "",
+    "patch": "",
+    "network": "nn-f12a5c2e781c.nnue",
+    "sha256": "11c4838831ce39c0175fb0e165827a8439f7116450673e45d39d8786b8264b33"
+  },
+  "options_candidate": {},
+  "options_reference": {},
+  "limit": "10+0.1",
+  "node_clock": true,
+  "nodes_per_ms": 100,
+  "threads": 1,
+  "hash": 16,
+  "book": "screen",
+  "opening_offset": 353000,
+  "variant": "standard",
+  "max_games": 4000,
+  "chunk": 200,
+  "concurrency": 7,
+  "hardware": {
+    "cpu": "AMD Ryzen 7 7800X3D 8-Core Processor",
+    "logical_cores": 8,
+    "os": "win32"
+  },
+  "created": "2026-12-22T09:41:33Z",
+  "updated": "2026-12-22T10:08:46Z",
+  "seconds": 1632.8,
+  "penta": [
+    8,
+    132,
+    325,
+    203,
+    18
+  ],
+  "wld": [
+    427,
+    336,
+    609
+  ],
+  "issues": {},
+  "result": {
+    "games": 1372,
+    "elo": 23.0781,
+    "ci95": 10.3038,
+    "nelo": 41.3106,
+    "nelo_ci95": 18.3846,
+    "los": 1.0
+  },
+  "conclusion": "In miniature the plan gains, but this says little about 10+0.1. Stockfish's plan is not made for so few nodes. It spends 600 ms on each of the first ten moves here, and 420 ms in games with 1,000 nodes per ms."
+}

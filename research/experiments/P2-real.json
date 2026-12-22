@@ -1,0 +1,81 @@
+{
+  "id": "P2-real",
+  "kind": "match",
+  "title": "The plan by value and score against Stockfish's at 10+0.1",
+  "status": "done",
+  "decision": "stopped",
+  "hypothesis": "The plan gained 23 Elo in miniature (P1). In longer searches a doubling of the time is worth less, so about half of it should be left.",
+  "candidate": {
+    "name": "bobby-p1",
+    "commit": "b952351c29",
+    "dirty": "f2b59331",
+    "source_tree": "",
+    "bench": 2586089,
+    "compiler": "clang",
+    "compiler_version": "clang version 23.1.8 (https://github.com/msys2/MINGW-packages 76c1cbab809b8c8bc3e32456db51b6da69fe1d60)",
+    "arch": "x86-64-avx512icl",
+    "pgo": true,
+    "extra": "-DBOBBY_TUNE",
+    "patch": "",
+    "network": "nn-f12a5c2e781c.nnue",
+    "sha256": "40a1cfa5a945c894f86ca388a787031d2ff91aa624ddd560878975f641bbf9ae"
+  },
+  "reference": {
+    "name": "sf-dev",
+    "commit": "358d194869",
+    "dirty": "",
+    "source_tree": "",
+    "bench": 2363272,
+    "compiler": "clang",
+    "compiler_version": "clang version 23.1.8 (https://github.com/msys2/MINGW-packages 76c1cbab809b8c8bc3e32456db51b6da69fe1d60)",
+    "arch": "x86-64-avx512icl",
+    "pgo": true,
+    "extra": "",
+    "patch": "",
+    "network": "nn-f12a5c2e781c.nnue",
+    "sha256": "11c4838831ce39c0175fb0e165827a8439f7116450673e45d39d8786b8264b33"
+  },
+  "options_candidate": {},
+  "options_reference": {},
+  "limit": "10+0.1",
+  "node_clock": true,
+  "threads": 1,
+  "hash": 16,
+  "book": "screen",
+  "opening_offset": 355000,
+  "variant": "standard",
+  "max_games": 1000,
+  "chunk": 100,
+  "concurrency": 6,
+  "hardware": {
+    "cpu": "AMD Ryzen 7 7800X3D 8-Core Processor",
+    "logical_cores": 8,
+    "os": "win32"
+  },
+  "created": "2026-12-22T10:09:25Z",
+  "updated": "2026-12-22T10:23:31Z",
+  "seconds": 846.3,
+  "penta": [
+    0,
+    16,
+    24,
+    8,
+    0
+  ],
+  "wld": [
+    22,
+    30,
+    44
+  ],
+  "issues": {},
+  "result": {
+    "games": 96,
+    "elo": -29.0203,
+    "ci95": 34.1194,
+    "nelo": -59.5847,
+    "nelo_ci95": 69.5016,
+    "los": 0.0464
+  },
+  "conclusion": "Stopped after 96 games, when P3 showed that the score rule costs strength.",
+  "verdict": "stopped"
+}

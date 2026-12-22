@@ -1,0 +1,81 @@
+{
+  "id": "N1-sudden-death",
+  "kind": "match",
+  "title": "The plan by what time is worth against Stockfish's, at 2+0",
+  "status": "done",
+  "decision": "completed",
+  "hypothesis": "Time in proportion to what it is worth at each move gains 33 Elo in the model of plan.py, which holds for 20,000 nodes per move. D1, with a plan that gave the first moves less, scored \u22121.7 \u00b1 14.5.",
+  "candidate": {
+    "name": "bobby-plan-bc",
+    "commit": "f44d8a0ae0",
+    "dirty": "2616e9b2",
+    "source_tree": "",
+    "bench": 2586089,
+    "compiler": "clang",
+    "compiler_version": "clang version 23.1.8 (https://github.com/msys2/MINGW-packages 76c1cbab809b8c8bc3e32456db51b6da69fe1d60)",
+    "arch": "x86-64-avx512icl",
+    "pgo": true,
+    "extra": "-DBOBBY_TUNE",
+    "patch": "both-clocks.patch 3dd7e43e",
+    "network": "nn-f12a5c2e781c.nnue",
+    "sha256": "f9bab8847830bf879dff58a32603313750c4a391363128f4c57723e5dc3f22d7"
+  },
+  "reference": {
+    "name": "sf-dev-bc",
+    "commit": "358d194869",
+    "dirty": "",
+    "source_tree": "5e97aea29e240c85ac358d01741ae4cb5727228c",
+    "bench": 2363272,
+    "compiler": "clang",
+    "compiler_version": "clang version 23.1.8 (https://github.com/msys2/MINGW-packages 76c1cbab809b8c8bc3e32456db51b6da69fe1d60)",
+    "arch": "x86-64-avx512icl",
+    "pgo": true,
+    "extra": "",
+    "patch": "both-clocks.patch 3dd7e43e",
+    "network": "nn-f12a5c2e781c.nnue",
+    "sha256": "5c33b60fe9309d994d73ae6f5fafd205def84b4a3aca904e9806c25706e38e26"
+  },
+  "options_candidate": {},
+  "options_reference": {},
+  "limit": "2+0",
+  "node_clock": true,
+  "both_clocks": true,
+  "threads": 1,
+  "hash": 16,
+  "book": "screen",
+  "opening_offset": 381000,
+  "variant": "standard",
+  "max_games": 2000,
+  "chunk": 400,
+  "concurrency": 7,
+  "hardware": {
+    "cpu": "AMD Ryzen 7 7800X3D 8-Core Processor",
+    "logical_cores": 8,
+    "os": "win32"
+  },
+  "created": "2026-12-22T11:39:25Z",
+  "updated": "2026-12-22T12:00:54Z",
+  "seconds": 1288.6,
+  "penta": [
+    12,
+    198,
+    530,
+    250,
+    10
+  ],
+  "wld": [
+    487,
+    439,
+    1074
+  ],
+  "issues": {},
+  "result": {
+    "games": 2000,
+    "elo": 8.3401,
+    "ci95": 7.8718,
+    "nelo": 16.1419,
+    "nelo_ci95": 15.227,
+    "los": 0.9811
+  },
+  "conclusion": "The first plan of Bobby's own that gains without an increment, by a quarter of what the model had promised."
+}

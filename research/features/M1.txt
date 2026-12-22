@@ -1,0 +1,25 @@
+# M1: what makes the plan by move number better, 10+0.1 in miniature
+#
+# The base is the plan by move number alone. The first group changes the plan, the second adds signals
+# that Stockfish's time management does not use, the third changes the ones that it does use.
+
+later:    tmHalf+=14
+steep:    tmFall+=25
+use:      tmUse+=100
+reserve:  tmReserve=45
+
+even:     tmEven=70        # less time when the score is within 40 centipawns of zero
+won:      tmWon=70         # less time when it is beyond 150
+expected: tmExpected=80    # less time after the reply that the last search expected
+surprise: tmSurprise=125   # more time after any other reply
+few:      tmFew=60         # less time with fewer than ten legal moves
+check:    tmCheck=70       # less time in check
+above:    tmAbove=70       # less time when the score is well above the static evaluation
+below:    tmBelow=130      # more time when it is well below
+
+contrast: tmContrast=125   # all of Stockfish's factors to the power of 1.25
+unsure:   tmInstability+=500
+stable:   tmStable+=200
+effort:   tmEffort-=90
+fall:     tmFallPrev+=80
+drop:     tmFallIter+=60
