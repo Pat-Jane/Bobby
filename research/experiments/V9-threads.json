@@ -1,0 +1,80 @@
+{
+  "id": "V9-threads",
+  "kind": "match",
+  "title": "Bobby 0.1.0 against its upstream version with two threads",
+  "status": "done",
+  "decision": "completed",
+  "hypothesis": "",
+  "candidate": {
+    "name": "bobby",
+    "commit": "cd6b8efc5d",
+    "dirty": "",
+    "source_tree": "680d373bd901138b20d7905ac4fb3e7aeec01110",
+    "bench": 2586089,
+    "compiler": "clang",
+    "compiler_version": "clang version 23.1.8 (https://github.com/msys2/MINGW-packages 76c1cbab809b8c8bc3e32456db51b6da69fe1d60)",
+    "arch": "x86-64-avx512icl",
+    "pgo": true,
+    "extra": "",
+    "patch": "",
+    "network": "nn-f12a5c2e781c.nnue",
+    "sha256": "69e3f140303a1e5fbd4271be6b312aa7345f40b582d852596ac7164617f1eb54"
+  },
+  "reference": {
+    "name": "sf-dev",
+    "commit": "358d194869",
+    "dirty": "",
+    "source_tree": "",
+    "bench": 2363272,
+    "compiler": "clang",
+    "compiler_version": "clang version 23.1.8 (https://github.com/msys2/MINGW-packages 76c1cbab809b8c8bc3e32456db51b6da69fe1d60)",
+    "arch": "x86-64-avx512icl",
+    "pgo": true,
+    "extra": "",
+    "patch": "",
+    "network": "nn-f12a5c2e781c.nnue",
+    "sha256": "11c4838831ce39c0175fb0e165827a8439f7116450673e45d39d8786b8264b33"
+  },
+  "options_candidate": {},
+  "options_reference": {},
+  "limit": "2+0.02",
+  "node_clock": true,
+  "threads": 2,
+  "hash": 16,
+  "book": "holdout",
+  "opening_offset": 32000,
+  "variant": "standard",
+  "max_games": 1000,
+  "chunk": 100,
+  "concurrency": 4,
+  "hardware": {
+    "cpu": "AMD Ryzen 7 7800X3D 8-Core Processor",
+    "logical_cores": 8,
+    "os": "win32"
+  },
+  "created": "2026-12-22T03:12:27Z",
+  "updated": "2026-12-22T03:38:20Z",
+  "seconds": 1553.2,
+  "penta": [
+    4,
+    108,
+    251,
+    131,
+    6
+  ],
+  "wld": [
+    258,
+    231,
+    511
+  ],
+  "issues": {},
+  "result": {
+    "games": 1000,
+    "elo": 9.383,
+    "ci95": 11.3571,
+    "nelo": 17.8063,
+    "nelo_ci95": 21.5343,
+    "los": 0.9475
+  },
+  "conclusion": "With two threads Bobby scored more as well, and the result agrees with the +15.3 +/- 7.7 Elo on one thread. The interval includes zero, so this match alone does not settle that Bobby is stronger with two threads. No side ran out of its clock. The first attempt, V4, had been played on a computer without enough free cores."
+}
