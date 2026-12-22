@@ -5,7 +5,7 @@ Read this first when picking the work up again, by hand or with a coding assista
 ## Where things stand
 
 - Base: Stockfish `358d1948` (2026-12-21), bench 2363272. Bobby 0.1.0 has bench 2586089.
-- 0.1.0 has two changes: a time plan for short games, and a lower margin for null moves in small searches. Everything else is Stockfish.
+- 0.1.0 has two changes: a time plan for short games with an increment, and a lower margin for null moves in small searches. Everything else is Stockfish.
 - The results that count are the matches V1 to V10 in `research/experiments/`, except two. V4 was a flawed test, and V9 repeats it. V8 tested a time plan without an increment that lost and was removed, and V10 repeats that match with the released engine. [BENCHMARKS.md](../BENCHMARKS.md) shows them.
 - V1, V2, V3, V5, V7, V9 and SPEED-1 were made before that plan was removed, which does not concern games with an increment. `lab.py replay` played 100 games of V1, V2, V3 and V5 again with the final engine, and every move was the same.
 - About a hundred other changes were screened. Read "Ideas that did not work" in [RESEARCH.md](../RESEARCH.md) before trying one of them again.
