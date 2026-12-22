@@ -419,6 +419,11 @@ def screen(a: argparse.Namespace) -> None:
         features = read_features(a.features)
         for f in features.values():
             assert set(f) <= set(known), set(f) - set(known)
+        if a.centre:
+            for f in features.values():
+                for k, v in f.items():
+                    if isinstance(v, str):
+                        base[k] -= float(v) / 2
         t = {"id": a.id, "kind": "screen", "title": a.title, "engine": lab.engine_info(a.engine), "nodes": a.nodes, "clock": a.clock, **per_ms_field(a), "pairs": a.pairs,
              "book": "screen", "opening_offset": a.offset, "created": lab.now(), "hardware": lab.hardware(),
              "base": base, "features": features, "results": []}
@@ -528,6 +533,8 @@ def main() -> None:
     c.add_argument("--per-ms", type=int, default=NODES_PER_MS, help="nodes per ms of the clock; fewer make a miniature")
     c.add_argument("--pairs", type=int, default=6000)
     c.add_argument("--start", default="", help="name=value,... to change the common base")
+    c.add_argument("--centre", action="store_true", help="take half a step back in every relative change first, so that the "
+                                                         "screen measures slopes at the present values, not steps away from them")
     c.add_argument("--offset", type=int, default=150_000)
     c.add_argument("--workers", type=int, default=5)
     c.add_argument("--minutes", type=float)

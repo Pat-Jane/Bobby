@@ -36,7 +36,8 @@ import sys
 import time
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-WORK = ROOT / "work"
+# A second checkout can share the engines, books and games of the first through this variable
+WORK = pathlib.Path(os.environ.get("BOBBY_WORK") or ROOT / "work")
 ENGINES = WORK / "engines"
 SRC = WORK / "src"
 NETS = WORK / "nets"
@@ -647,6 +648,21 @@ def resume(max_minutes: float | None) -> None:
     print("The queue is finished. Add ideas to research/queue.txt, then resume again.")
 
 
+def close(eid: str, conclusion: str, verdict: str | None) -> None:
+    """Write down what an experiment has shown. A match that was stopped early counts as finished from then on."""
+    path = next((p for p in (experiment_path(eid), ROOT / "research" / "tuning" / f"{eid}.json") if p.exists()), None)
+    if not path:
+        sys.exit(f"There is no record of {eid}.")
+    x = load_json(path)
+    if x.get("status") == "running":
+        x["status"], x["decision"] = "done", "stopped"
+    x["conclusion"] = conclusion
+    if verdict:
+        x["verdict"] = verdict
+    save_json(path, x)
+    print(f"{eid}: {x.get('verdict') or x.get('decision') or 'measured'}. {conclusion}")
+
+
 def new_experiment(a: argparse.Namespace, kind: str) -> dict:
     path = experiment_path(a.id)
     if path.exists():
@@ -729,6 +745,11 @@ def main() -> None:
     r.add_argument("--games", type=int, default=100, help="how many games to play again")
     r.add_argument("--concurrency", type=int, default=5)
 
+    c = sub.add_parser("close", help="write down what an experiment has shown, and end it if it was stopped early")
+    c.add_argument("id")
+    c.add_argument("conclusion")
+    c.add_argument("--verdict", help="one word for the tables, such as kept or dropped")
+
     q = sub.add_parser("resume", help="continue the queue in research/queue.txt")
     q.add_argument("--minutes", type=float, help="stop after about this long")
     sub.add_parser("report", help="rebuild tables and charts from the records")
@@ -743,6 +764,8 @@ def main() -> None:
         build(a.name, a.ref, a.comp, a.arch, a.jobs, a.extra, not a.no_pgo, a.force, a.define, patch=a.patch)
     elif a.cmd == "speed":
         speed(a.names, a.rounds, a.bench, a.id, a.title)
+    elif a.cmd == "close":
+        close(a.id, a.conclusion, a.verdict)
     elif a.cmd == "replay":
         replay(a.id, a.engine, a.games, a.concurrency)
     elif a.cmd in ("sprt", "match"):

@@ -23,6 +23,7 @@ import sys
 import lab
 
 FILES = ("src/search.cpp",)
+UPSTREAM = "358d1948"  # the commit that Bobby is based on
 TUNES = {  # commit: name of the feature that takes it back
     "7a41728a": "back2611", "ebcea3ef": "back2607", "a12dc6cc": "back2605", "add17326": "back2603",
     "e6d04b4e": "back2602", "d9fd5165": "back2511", "7fe46b5a": "back2508", "90c83c38": "back2507",
@@ -75,6 +76,9 @@ def statements(src: str) -> list[list[Token]]:
         if len(tokens) > 1 and tokens[-1] == "." and tokens[-2] == "ap":  # one parameter, one token
             t.parameter, t.start = m[0], tokens[-2].start
             del tokens[-2:]
+            if len(tokens) > 1 and tokens[-1] == "." and tokens[-2] == "w":  # w.ap.name, outside of the worker
+                t.start = tokens[-2].start
+                del tokens[-2:]
         tokens.append(t)
     out, cur = [], []
     for t in tokens:
@@ -115,7 +119,7 @@ def trace() -> list[dict]:
     """Every constant of the source that a tune changed: where it is, its value and what each tune did."""
     rows = []
     for path in FILES:
-        head, mine = statements(show("HEAD", path)), statements((lab.ROOT / path).read_text(encoding="utf-8"))
+        head, mine = statements(show(UPSTREAM, path)), statements((lab.ROOT / path).read_text(encoding="utf-8"))
         here = {q: p for p, q in align(head, mine).items()}
         found: dict[tuple[int, int], dict] = {}
         for tune in TUNES:
