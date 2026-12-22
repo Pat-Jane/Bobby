@@ -66,7 +66,7 @@ Everything else is Stockfish's: principal variation search with its pruning and 
 | 1+0.01 in nodes | 1 | Stockfish 19 | 1,000 | 318 | 463 | 219 | **+34.5** ± 11.9 | >99.9% |
 <!-- results:end -->
 
-Same processor, threads, hash, compiler and flags for both sides, balanced openings played with both colours, no tablebases. [BENCHMARKS.md](BENCHMARKS.md) has the conditions, the speed comparison and what these numbers do not say.
+Same processor, threads, hash, compiler and flags for both sides, every opening played with both colours, no tablebases. [BENCHMARKS.md](BENCHMARKS.md) has the conditions, the speed comparison and what these numbers do not say.
 
 ## Architecture
 

@@ -109,7 +109,7 @@ time per move at 1+0.01
 <b>.</b> Bobby   <b>|</b> Stockfish
 </pre>
         <h3>No time left over</h3>
-        <p>Stockfish sets 10 ms per move aside for delays. Bobby measures the real delay and spends the rest where it counts most, on the early moves.</p>
+        <p>Stockfish sets 10 ms per move aside for delays. Bobby measures the real delay and spends the rest, mostly on the early moves.</p>
       </div>
       <div>
         <p class="no">2.2<span>Budget</span></p>
@@ -244,6 +244,7 @@ pieces  threats  pawns
 <tr><td class="m"><a href="https://github.com/__OWNER__/Bobby/blob/main/research/experiments/D1-sudden-death.json">D1</a></td><td><b>Bobby&#x27;s first time plan without an increment, at 2+0</b></td><td class="m">2+0 in nodes</td><td class="n">600</td><td class="n">−1.7 ± 14.5 Elo</td><td class="n">measured</td></tr>
 <tr><td class="m"><a href="https://github.com/__OWNER__/Bobby/blob/main/research/experiments/D2-share.json">D2</a></td><td><b>A fixed share of the clock without an increment, at 60+0</b></td><td class="m">60+0 in nodes</td><td class="n">56</td><td class="n">−18.6 ± 40.0 Elo</td><td class="n">dropped</td></tr>
 <tr><td class="m"><a href="https://github.com/__OWNER__/Bobby/blob/main/research/experiments/V7-real-clock.json">V7</a></td><td><b>Bobby 0.1.0 against its upstream version at 1+0.01 with a real clock</b></td><td class="m">1+0.01 real clock</td><td class="n">600</td><td class="n">+32.5 ± 15.0 Elo</td><td class="n">measured</td></tr>
+<tr><td class="m"><a href="https://github.com/__OWNER__/Bobby/blob/main/research/experiments/V4-threads.json">V4</a></td><td><b>Bobby 0.1.0 against its upstream version with two threads</b></td><td class="m">2+0.02 in nodes</td><td class="n">288</td><td class="n">−20.5 ± 22.7 Elo</td><td class="n">flawed, see V9</td></tr>
 </tbody></table></div>
 <!-- research:end -->
     </div>
