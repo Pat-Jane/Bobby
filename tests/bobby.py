@@ -21,8 +21,10 @@ from concurrent.futures import ThreadPoolExecutor
 UPSTREAM_BENCH = 2363272
 
 # The same for time management: nodes used by one side in the first twelve moves of LINE, on a
-# clock of 1+0.01 that counts 1,000 nodes as a millisecond.
+# clock of 1+0.01 that counts 1,000 nodes as a millisecond. The second value is Bobby's own. As
+# long as it and the bench stay the same, so do the games of the recorded matches.
 UPSTREAM_CLOCK = 202086
+CLOCK = 344595
 LINE = ("e2e4 e7e5 g1f3 b8c6 f1b5 a7a6 b5a4 g8f6 e1g1 f8e7 f1e1 b7b5 a4b3 d7d6 c2c3 e8g8 h2h3 c6a5 b3c2 c7c5 "
         "d2d4 d8c7 b1d2 c5d4").split()
 
@@ -106,13 +108,14 @@ def bench(path, *options):
     return signature
 
 
-def clock_signature(path, *options):
+def clock_signature(path, *options, base=1000, inc=10):
     """Nodes used over the moves of LINE. In this mode the engine keeps its own clock, so no two runs differ."""
     e = Engine(path)
     e.send(*[f"setoption name {n} value {v}" for n, v in (*options, ("nodestime", 1000))], "ucinewgame")
     used = []
     for ply in range(0, len(LINE), 2):
-        e.send("position startpos" + " moves " * bool(ply) + " ".join(LINE[:ply]), "go wtime 1000 btime 1000 winc 10 binc 10")
+        e.send("position startpos" + " moves " * bool(ply) + " ".join(LINE[:ply]),
+               f"go wtime {base} btime {base} winc {inc} binc {inc}")
         used.append(int(re.findall(r" nodes (\d+)", "\n".join(e.until("bestmove")))[-1]))
     e.close()
     return sum(used)
@@ -166,7 +169,22 @@ def clock_off_is_upstream(path, a):
     """With Adaptive Search off, the clock is spent exactly as upstream spends it"""
     got = clock_signature(path, ("Adaptive Search", "false"))
     assert got == UPSTREAM_CLOCK, f"{got} nodes, upstream {UPSTREAM_CLOCK}"
-    assert clock_signature(path) > got, "short games should get more time per move"
+
+
+@test
+def clock_on_signature(path, a):
+    """With Adaptive Search on, short games are planned as in the recorded matches"""
+    got = clock_signature(path)
+    assert got == CLOCK, f"{got} nodes, expected {CLOCK}"
+
+
+@test
+def no_increment(path, a):
+    """Without an increment, the first moves leave more on the clock than upstream leaves"""
+    on = clock_signature(path, base=10000, inc=0)
+    off = clock_signature(path, ("Adaptive Search", "false"), base=10000, inc=0)
+    assert on < 0.8 * off, f"{on} nodes, upstream {off}"
+    return f"{on / 1e6:.2f} instead of {off / 1e6:.2f} seconds for twelve moves of a game in ten"
 
 
 @test
@@ -337,9 +355,13 @@ def lag(path, a):
 
 @test
 def game(path, a):
-    """Plays a whole game against itself on a very fast clock without losing on time"""
+    """Plays whole games against itself, with and without an increment, and does not lose on time"""
+    return "; ".join(f"3+{inc / 1000:g}: {self_play(path, a, 3000, inc)}" for inc in (20, 0))
+
+
+def self_play(path, a, base, inc):
     e = Engine(path)
-    moves, clock, inc = [], [3000, 3000], 20
+    moves, clock = [], [base, base]
     end = None
     for ply in range(400):
         side = ply & 1

@@ -215,12 +215,14 @@ constexpr double ShallowMs = 12;
 constexpr double DeepMs    = 120;
 
 // Time management at any time control without periods: the least number of moves to plan ahead
-// when short of time, the milliseconds that are never touched, and whether to plan with the
-// measured lag of the clock. Upstream's values are 0, 0 and 0.
+// when short of time, the milliseconds that are never touched, whether to plan with the measured
+// lag of the clock, and the share of the clock that a move gets in games without an increment,
+// in 1/1024 of what upstream's formula calls 1. Upstream's values are 0, 0, 0 and 0.
 #define ADAPTIVE_CLOCK(X) \
     X(tmHorizon, 25, 0, 50) \
     X(tmReserve, 90, 0, 400) \
-    X(tmLag, 1, 0, 1)
+    X(tmLag, 1, 0, 1) \
+    X(tmShare, 563, 0, 1600)
 
 // Fixed point log2: exact at powers of two, linear in between. Integer arithmetic keeps
 // the search reproducible on every platform.
