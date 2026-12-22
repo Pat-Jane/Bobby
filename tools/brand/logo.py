@@ -1,10 +1,13 @@
 #!/usr/bin/env python3
-"""Bobby's mark and wordmark: the source of every logo file.
+"""Bobby's mark and wordmark, and a mark for Stockfish in the same hand: the source of every logo file.
 
     python tools/brand/logo.py        # writes SVG, PNG and ICO files to site/assets and src/bobby.ico
 
 The mark is a knight built from three pieces, mane, head and chest, held apart by curved seams.
 Below 32 pixels the seams would close up, so small sizes use a two-piece cut.
+
+The cod stands for Stockfish where the two engines are compared. It is Bobby's own drawing after
+the fish in Stockfish's emblem, built like the knight, and not the logo of the Stockfish project.
 """
 import pathlib
 import re
@@ -26,6 +29,17 @@ MARK = [
 SMALL = [
     "M206 28C222 66 250 88 290 102C366 128 430 178 458 240C476 284 452 322 408 322C366 322 342 290 300 290C254 290 228 320 219 362C212 396 216 424 226 452C230 466 222 478 208 478H110C90 478 78 466 74 446C54 324 70 204 146 112C168 84 192 60 206 28Z",
     "M306 338C346 338 382 356 406 384C428 410 438 434 440 452C442 468 430 478 414 478H284C270 478 262 470 260 458C254 430 252 408 258 384C264 356 282 338 306 338Z",
+]
+
+# The cod, head down to the left: head, body with tail, and a crest of three fins
+COD = [
+    "M98 476C49 471 20 415 15 372C11 339 17 306 29 276C70 264 109 273 145 296C171 312 194 333 214 357C201 387 184 409 161 432C156 436 148 438 146 430C142 417 138 405 132 392C130 416 124 441 116 464C113 472 107 478 98 476Z",
+    "M43 245C53 226 66 208 81 192C151 118 250 83 349 73C369 48 380 16 386 -16C388 -29 404 -31 407 -17C412 10 420 35 431 60C441 85 455 109 470 130C476 141 467 152 456 144C432 125 402 113 371 114C336 191 271 271 224 342C204 316 183 292 156 273C122 250 84 238 43 245Z",
+    "M20 230C-6 188 -1 134 21 91C25 82 38 70 46 82C57 97 72 106 91 108C94 74 109 43 132 19C138 12 149 7 155 17C162 33 175 42 192 46C202 24 217 6 236 -9C242 -14 252 -16 254 -6C264 16 287 30 308 40C316 43 312 50 306 51C195 72 94 129 32 224C30 228 24 238 20 230Z",
+]
+COD_SMALL = [
+    "M92 478C18 464 -7 378 6 313C17 259 47 209 89 172C159 111 250 78 342 70C360 44 370 15 374 -16C378 -36 405 -41 410 -20C414 8 422 34 433 59C444 84 457 108 473 130C484 146 467 164 450 152C427 133 400 122 369 121C336 199 290 276 244 346C223 380 201 404 171 430C164 436 150 437 147 426C143 413 139 400 133 387C129 413 122 441 113 466C109 474 102 480 92 478Z",
+    "M-14 240C-39 190 -30 128 -6 79C0 69 17 53 26 68C36 84 49 92 67 93C76 49 102 10 136 -19C144 -26 159 -31 164 -18C185 22 235 36 277 42C287 44 287 53 277 57C171 80 73 139 10 228C5 236 -6 256 -14 240Z",
 ]
 
 
@@ -53,6 +67,23 @@ CAP_B = ("M16 -720H256C376 -720 450 -652 450 -545C450 -468 414 -412 350 -386C432
          "M114 -102H250C322 -102 366 -144 366 -218C366 -292 322 -334 250 -334H114Z")
 LOW_O = ellipse(270, -260, 270, 272) + ellipse(270, -260, 158, 170, True)
 LOW_B = stem(-740) + ellipse(284, -260, 264, 272) + ellipse(288, -260, 152, 170, True)
+CAP_S = ("M348 -523C336 -582 305 -627 240 -627C182 -627 121 -605 121 -538C121 -464 205 -446 263 -429C381 -393 480 -336 480 -198"
+         "C480 -62 368 11 242 11C114 11 17 -57 -5 -187L103 -205C117 -128 165 -93 242 -93C309 -93 368 -124 368 -198"
+         "C368 -276 291 -297 229 -316C115 -350 9 -400 9 -538C9 -669 121 -731 240 -731C356 -731 434 -655 456 -545Z")
+LOW_S = ("M313 -364C300 -412 271 -432 222 -432C188 -432 118 -422 118 -376C118 -339 208 -327 236 -321C331 -300 434 -260 434 -146"
+         "C434 -31 317 12 220 12C118 12 22 -31 -2 -139L102 -161C114 -104 167 -88 220 -88C254 -88 326 -99 326 -146"
+         "C326 -188 242 -203 212 -209C120 -229 10 -261 10 -376C10 -491 126 -532 222 -532C317 -532 391 -485 415 -392Z")
+LOW_C = ("M415 -352C390 -411 330 -430 270 -430C167 -430 112 -360 112 -260C112 -160 167 -90 270 -90C330 -90 390 -109 415 -168"
+         "L513 -128C471 -27 373 12 270 12C110 12 0 -100 0 -260C0 -420 110 -532 270 -532C373 -532 471 -493 513 -392Z")
+LOW_T = ("M108 -664H186Q202 -664 202 -648V-520H302Q318 -520 318 -504V-440Q318 -424 302 -424H202V-154C202 -115 221 -96 260 -96"
+         "H302Q318 -96 318 -80V-14Q318 2 302 2H244C146 2 92 -46 92 -144V-424H16Q0 -424 0 -440V-504Q0 -520 16 -520H92V-648"
+         "Q92 -664 108 -664Z")
+LOW_F = ("M102 0Q86 0 86 -16V-424H16Q0 -424 0 -440V-504Q0 -520 16 -520H86V-566C86 -686 150 -746 262 -746H308Q324 -746 324 -730"
+         "V-664Q324 -648 308 -648H272C220 -648 196 -624 196 -570V-520H306Q322 -520 322 -504V-440Q322 -424 306 -424H196V-16"
+         "Q196 0 180 0Z")
+LOW_I = stem(-520) + ellipse(55, -676, 68, 68)
+LOW_H = stem(-740) + ("M110 -442C148 -500 208 -532 284 -532C408 -532 486 -450 486 -312V-16Q486 0 470 0H392Q376 0 376 -16V-290C376 -382 332 -430 254 -430C166 -430 110 -370 110 -270Z")
+LOW_K = stem(-740) + "M110 -262L338 -510Q347 -520 361 -520H458Q480 -520 465 -503L288 -310L496 -19Q510 0 487 0H391Q376 0 367 -13L210 -226L110 -118Z"
 LOW_Y = ("M18 -520H108Q122 -520 127 -506L262 -140L388 -506Q393 -520 407 -520H494Q512 -520 506 -503L318 8"
          "C274 128 218 196 104 196H64Q48 196 48 180V112Q48 96 64 96H98C150 96 178 74 198 24L206 2L6 -503Q0 -520 18 -520Z")
 
@@ -71,9 +102,14 @@ def place(d, scale, x, y):
     return out
 
 
-def word(scale, x, y):
+BOBBY = (CAP_B, 484, 44), (LOW_O, 540, 58), (LOW_B, 548, 54), (LOW_B, 548, 18), (LOW_Y, 512, 0)
+STOCKFISH = ((CAP_S, 478, 30), (LOW_T, 318, 24), (LOW_O, 540, 34), (LOW_C, 500, 58), (LOW_K, 500, 2), (LOW_F, 324, 50),
+             (LOW_I, 110, 48), (LOW_S, 436, 52), (LOW_H, 486, 0))
+
+
+def word(letters, scale, x, y):
     d = ""
-    for glyph, width, gap in ((CAP_B, 484, 44), (LOW_O, 540, 58), (LOW_B, 548, 54), (LOW_B, 548, 18), (LOW_Y, 512, 0)):
+    for glyph, width, gap in letters:
         d += place(glyph, scale, x, y)
         x += (width + gap) * scale
     return d, x
@@ -81,8 +117,10 @@ def word(scale, x, y):
 
 # Lockup: the mark is 1.62 times the cap height and its base hangs a little below the baseline
 LOCKUP_MARK = [place(p, 1, -56, -32) for p in MARK]
-WORD, LOCKUP_W = word(0.40, 500, 372)
+WORD, LOCKUP_W = word(BOBBY, 0.40, 500, 372)
 LOCKUP = (0, 0, round(LOCKUP_W), 452)
+COD_MARK, COD_TINY = ([place(p, 0.9, *at) for p in paths] for paths, at in ((COD, (2, 24)), (COD_SMALL, (28, 33))))
+COD_WORD, COD_W = word(STOCKFISH, 0.40, 512, 372)
 
 
 def svg(paths, box, fill, extra="", title="Bobby"):
@@ -155,6 +193,9 @@ def main():
         "mark-small.svg": svg(SMALL, box, INK),
         "logo.svg": svg(LOCKUP_MARK + [WORD], LOCKUP, INK), "logo-dark.svg": svg(LOCKUP_MARK + [WORD], LOCKUP, GROUND),
         "favicon.svg": svg(SMALL, (28, 24, 456, 456), INK, adaptive),
+        "stockfish.svg": svg(COD_MARK, (0, 0, 428, 452), INK, title="Stockfish"),
+        "stockfish-small.svg": svg(COD_TINY, (0, 0, 464, 464), INK, title="Stockfish"),
+        "stockfish-logo.svg": svg(COD_MARK + [COD_WORD], (0, 0, round(COD_W), 452), INK, title="Stockfish"),
     }
     for name, text in files.items():
         (OUT / name).write_text(text, encoding="utf-8", newline="\n")
