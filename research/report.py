@@ -31,8 +31,9 @@ def grouped(n: int) -> str:
 
 
 def load() -> list[dict]:
-    """Every experiment record, plus the screening and tuning runs that have been given a title."""
+    """Every finished experiment, plus the screening and tuning runs that have been given a title."""
     out = [lab.load_json(p) | {"file": f"experiments/{p.name}"} for p in sorted(lab.EXPERIMENTS.glob("*.json"))]
+    out = [x for x in out if x.get("status") != "running"]
     for p in sorted(TUNING.glob("*.json")):
         t = lab.load_json(p)
         if t.get("title"):
@@ -71,7 +72,15 @@ def condition(x: dict) -> str:
     limit = x["limit"]
     if limit.startswith("nodes="):
         return grouped(int(limit[6:])) + " nodes"
-    return limit + (" in nodes" if x.get("node_clock") else "")
+    return limit + (" in nodes" if x.get("node_clock") else " real clock")
+
+
+def setup(x: dict) -> str:
+    """What else a match differs in: Chess960 or the number of threads."""
+    threads = f"{x['threads']} thread" + ("s" if x["threads"] > 1 else "")
+    if x["variant"] == "standard":
+        return threads
+    return "Chess960" + (f", {threads}" if x["threads"] > 1 else "")
 
 
 def seconds(x: dict) -> float:
@@ -84,7 +93,7 @@ def verification(xs: list[dict]) -> list[dict]:
     """Finished matches of a release against Stockfish, by opponent and length. Their ids start with V.
     A match that is still running is left out: its length was fixed so that nobody can stop at a good moment."""
     rows = [x for x in xs if x["id"].startswith("V") and x["kind"] == "match" and x["status"] == "done"]
-    return sorted(rows, key=lambda x: (x["reference"]["name"] != "sf-dev", x["variant"], x["threads"], seconds(x), bool(x.get("node_clock"))))
+    return sorted(rows, key=lambda x: (x["reference"]["name"] != "sf-dev", x["variant"] != "standard", x["threads"], seconds(x), not x.get("node_clock")))
 
 
 def joined(parts: list[str]) -> str:
@@ -97,6 +106,7 @@ def sentence(rows: list[dict]) -> str:
     for name, who in (("sf-dev", "the Stockfish version it is based on"), ("sf19", "Stockfish 19")):
         told = [x for x in rows if x["reference"]["name"] == name and x["threads"] == 1 and x["variant"] == "standard"]
         if told:
+            told.sort(key=lambda x: not x.get("node_clock"))  # matches with a real clock come last
             timed = {x["limit"] for x in told if x.get("node_clock")}
             real = lambda x: " with a real clock" if x["limit"] in timed and not x.get("node_clock") else ""
             out.append(f"Against {who}, Bobby scored " + joined([f"{result_text(x)} at {x['limit']}{real(x)}" for x in told])
@@ -144,10 +154,9 @@ def elo_html(rows: list[dict]) -> str:
             out.append(f'<p class="against">against <b>{group}</b></p>')
         w, l, d = x["wld"]
         lo, hi = s["elo"] - s["ci95"], s["elo"] + s["ci95"]
-        threads = f"{x['threads']} thread" + ("s" if x["threads"] > 1 else "")
         tip = f"{grouped(s['games'])} games: {grouped(w)} won, {grouped(d)} drawn, {grouped(l)} lost"
         grid = "".join(f'<u style="left:{pos(t):.2f}%"{" class=zero" if t == 0 else ""}></u>' for t in ticks)
-        out.append(f'<div class="row" tabindex="0"><div class="name"><b>{condition(x)}</b><span>{threads}</span></div>'
+        out.append(f'<div class="row" tabindex="0"><div class="name"><b>{condition(x)}</b><span>{setup(x)}</span></div>'
                    f'<div class="track">{grid}<i class="ci" style="left:{pos(lo):.2f}%;width:{pos(hi) - pos(lo):.2f}%"></i>'
                    f'<i class="pt" style="left:{pos(s["elo"]):.2f}%"></i><em>{tip}</em></div>'
                    f'<div class="val"><b>{signed(s["elo"])}</b> \u00b1 {s["ci95"]:.1f}</div></div>')
@@ -172,9 +181,8 @@ def elo_svg(rows: list[dict], dark: bool) -> str:
             y += 34
         s = stats(x)
         lo, hi = X(s["elo"] - s["ci95"]), X(s["elo"] + s["ci95"])
-        threads = f"{x['threads']} thread" + ("s" if x["threads"] > 1 else "")
         body.append(f'<text x="0" y="{y + 4}" fill="{ink}" font-weight="500">{condition(x)}</text>'
-                    f'<text x="118" y="{y + 4}" fill="{faint}">{threads}</text>'
+                    f'<text x="150" y="{y + 4}" fill="{faint}">{setup(x)}</text>'
                     f'<path d="M{lo:.1f} {y}H{hi:.1f}" stroke="{dim}" stroke-width="2"/>'
                     f'<circle cx="{X(s["elo"]):.1f}" cy="{y}" r="5" fill="{ink}"/>'
                     f'<text x="{width}" y="{y + 4}" text-anchor="end" fill="{dim}"><tspan fill="{ink}" font-weight="500">'
@@ -183,7 +191,7 @@ def elo_svg(rows: list[dict], dark: bool) -> str:
     bottom = y - step + 22
     grid = "".join(f'<path d="M{X(t):.1f} 26V{bottom}" stroke="{faint if t == 0 else line}"/>'
                    f'<text x="{X(t):.1f}" y="14" text-anchor="middle" fill="{faint}">{signed(t, 0)}</text>' for t in ticks)
-    desc = "; ".join(f"{condition(x)}, {x['threads']} threads against {opponent(x)}: {signed(stats(x)['elo'])} "
+    desc = "; ".join(f"{condition(x)}, {setup(x)}, against {opponent(x)}: {signed(stats(x)['elo'])} "
                      f"plus or minus {stats(x)['ci95']:.1f}" for x in rows)
     return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {width} {bottom + 8}" width="{width}" '
             f'role="img" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13">'
@@ -198,7 +206,7 @@ def table_html(rows: list[dict]) -> str:
            '<th class="n">Elo, 95%</th><th class="n">Superiority</th></tr></thead><tbody>']
     for x in rows:
         s, (w, l, d) = stats(x), x["wld"]
-        cond = condition(x) + (f", {x['threads']} threads" if x["threads"] > 1 else "")
+        cond = condition(x) + (f", {setup(x)}" if setup(x) != "1 thread" else "")
         out.append(f'<tr><td class="m"><b>{cond}</b></td><td>{opponent(x)}</td><td class="n">{grouped(s["games"])}</td>'
                    f'<td class="n">{grouped(w)}</td><td class="n">{grouped(d)}</td><td class="n">{grouped(l)}</td>'
                    f'<td class="n">{100 * s["score"]:.1f}%</td><td class="n"><b>{signed(s["elo"])}</b> \u00b1 {s["ci95"]:.1f}</td>'
@@ -211,7 +219,7 @@ def table_md(rows: list[dict]) -> str:
            "| :-- | --: | :-- | --: | --: | --: | --: | --: | --: |"]
     for x in rows:
         s, (w, l, d) = stats(x), x["wld"]
-        out.append(f"| {condition(x)} | {x['threads']} | {opponent(x)} | {grouped(s['games'])} | {grouped(w)} | {grouped(d)} "
+        out.append(f"| {condition(x)}{'' if x['variant'] == 'standard' else ', Chess960'} | {x['threads']} | {opponent(x)} | {grouped(s['games'])} | {grouped(w)} | {grouped(d)} "
                    f"| {grouped(l)} | **{signed(s['elo'])}** \u00b1 {s['ci95']:.1f} | {likelihood(s['los'])} |")
     return "\n".join(out)
 

@@ -157,7 +157,7 @@ td.m { font: 400 12.5px/1.72 var(--mono); }
 .chart { margin: 0 0 64px; }
 .chart .row { display: grid; grid-template-columns: var(--label) minmax(0, 1fr) 128px; align-items: center; height: 46px; position: relative; outline-offset: -1px; }
 .chart .name { display: flex; gap: 14px; align-items: baseline; font: 400 12.5px/1 var(--mono); color: var(--faint); }
-.chart .name b { font-weight: 500; color: var(--ink); min-width: 88px; }
+.chart .name b { font-weight: 500; color: var(--ink); min-width: 17ch; }
 .chart .val { text-align: right; font: 400 12.5px/1 var(--mono); color: var(--faint); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .chart .val b { font-weight: 500; color: var(--ink); }
 .chart .track { position: relative; height: 100%; }
