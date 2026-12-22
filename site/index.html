@@ -175,22 +175,25 @@ pieces  threats  pawns
       <div>
         <h2>Measured against Stockfish, on equal terms.</h2>
         <!-- summary:start -->
-<p class="sub">Against the Stockfish version it is based on, Bobby scored +21.1 ± 6.6 Elo at 1+0.01, in 3,000 games.</p>
+<p class="sub">Against the Stockfish version it is based on, Bobby scored +21.1 ± 6.6 Elo at 1+0.01, in 3,000 games. Against Stockfish 19, Bobby scored +34.5 ± 11.9 Elo at 1+0.01, in 1,000 games.</p>
 <!-- summary:end -->
       </div>
     </div>
     <div class="body rise">
       <!-- benchmarks:start -->
 <figure class="chart elo" aria-label="Elo difference by time control">
-<div class="scale" aria-hidden="true"><div></div><div class="track"><span style="left:0.00%">−30</span><span style="left:16.67%">−20</span><span style="left:33.33%">−10</span><span style="left:50.00%">0</span><span style="left:66.67%">+10</span><span style="left:83.33%">+20</span><span style="left:100.00%">+30</span></div><div></div></div>
+<div class="scale" aria-hidden="true"><div></div><div class="track"><span style="left:0.00%">−60</span><span style="left:16.67%">−40</span><span style="left:33.33%">−20</span><span style="left:50.00%">0</span><span style="left:66.67%">+20</span><span style="left:83.33%">+40</span><span style="left:100.00%">+60</span></div><div></div></div>
 <p class="against">against <b>Stockfish dev</b></p>
-<div class="row" tabindex="0"><div class="name"><b>1+0.01 in nodes</b><span>1 thread</span></div><div class="track"><u style="left:0.00%"></u><u style="left:16.67%"></u><u style="left:33.33%"></u><u style="left:50.00%" class=zero></u><u style="left:66.67%"></u><u style="left:83.33%"></u><u style="left:100.00%"></u><i class="ci" style="left:74.15%;width:22.04%"></i><i class="pt" style="left:85.17%"></i><em>3,000 games: 854 won, 1,474 drawn, 672 lost</em></div><div class="val"><b>+21.1</b> ± 6.6</div></div>
+<div class="row" tabindex="0"><div class="name"><b>1+0.01 in nodes</b><span>1 thread</span></div><div class="track"><u style="left:0.00%"></u><u style="left:16.67%"></u><u style="left:33.33%"></u><u style="left:50.00%" class=zero></u><u style="left:66.67%"></u><u style="left:83.33%"></u><u style="left:100.00%"></u><i class="ci" style="left:62.08%;width:11.02%"></i><i class="pt" style="left:67.59%"></i><em>3,000 games: 854 won, 1,474 drawn, 672 lost</em></div><div class="val"><b>+21.1</b> ± 6.6</div></div>
+<p class="against">against <b>Stockfish 19</b></p>
+<div class="row" tabindex="0"><div class="name"><b>1+0.01 in nodes</b><span>1 thread</span></div><div class="track"><u style="left:0.00%"></u><u style="left:16.67%"></u><u style="left:33.33%"></u><u style="left:50.00%" class=zero></u><u style="left:66.67%"></u><u style="left:83.33%"></u><u style="left:100.00%"></u><i class="ci" style="left:68.84%;width:19.84%"></i><i class="pt" style="left:78.76%"></i><em>1,000 games: 318 won, 463 drawn, 219 lost</em></div><div class="val"><b>+34.5</b> ± 11.9</div></div>
 <figcaption>Elo difference with its 95% interval. Right of the centre line, Bobby scored more.</figcaption></figure>
 <div class="scroll"><table><thead><tr><th>Time control</th><th>Against</th><th class="n">Games</th><th class="n">Won</th><th class="n">Drawn</th><th class="n">Lost</th><th class="n">Score</th><th class="n">Elo, 95%</th><th class="n">Superiority</th></tr></thead><tbody>
 <tr><td class="m"><b>1+0.01 in nodes</b></td><td>Stockfish dev</td><td class="n">3,000</td><td class="n">854</td><td class="n">1,474</td><td class="n">672</td><td class="n">53.0%</td><td class="n"><b>+21.1</b> ± 6.6</td><td class="n">&gt;99.9%</td></tr>
+<tr><td class="m"><b>1+0.01 in nodes</b></td><td>Stockfish 19</td><td class="n">1,000</td><td class="n">318</td><td class="n">463</td><td class="n">219</td><td class="n">54.9%</td><td class="n"><b>+34.5</b> ± 11.9</td><td class="n">&gt;99.9%</td></tr>
 </tbody></table></div>
 <!-- benchmarks:end -->
-      <p class="note">In nodes: both clocks count 1,000 nodes as a millisecond, so nothing else on the computer disturbs the games. Openings come in pairs with colours reversed, from a set kept for these matches alone. The gain belongs to short games and shrinks as they get longer. <a href="https://github.com/__OWNER__/Bobby/blob/main/BENCHMARKS.md">Conditions and limits</a></p>
+      <p class="note">In nodes: both clocks count 1,000 nodes as a millisecond, so nothing else on the computer disturbs the games. Openings come in pairs with colours reversed, from a set kept for these matches alone. The gain belongs to short games and shrinks as they get longer. Part of the lead over Stockfish 19 is Stockfish's own progress since that release. <a href="https://github.com/__OWNER__/Bobby/blob/main/BENCHMARKS.md">Conditions and limits</a></p>
     </div>
   </div>
 </section>
@@ -201,7 +204,7 @@ pieces  threats  pawns
       <p class="tag"><b>04</b>Research</p>
       <div>
         <h2>Every experiment is on the record, including the ones that failed.</h2>
-        <p class="sub">Each row links to its data file: settings, commits, results and the reasoning before the first game was played. One command picks the work up again.</p>
+        <p class="sub">Each row links to its data file with the engines, settings and results. One command picks the work up again.</p>
       </div>
     </div>
     <div class="body rise">
@@ -223,6 +226,7 @@ pieces  threats  pawns
 <tr><td class="m"><a href="https://github.com/__OWNER__/Bobby/blob/main/research/experiments/H3-warm-start.json">H3</a></td><td><b>Starting the iterations where the last search left off</b></td><td class="m"></td><td class="n"></td><td class="n">no extra depth</td><td class="n">dropped</td></tr>
 <tr><td class="m"><a href="https://github.com/__OWNER__/Bobby/blob/main/research/tuning/K3.json">K3</a></td><td><b>A time plan with measured lag, twice the time for very short moves, and four search changes</b></td><td class="m">1+0.01 in nodes real clock</td><td class="n">466</td><td class="n">1 of 6 gain, 0 lose</td><td class="n">measured</td></tr>
 <tr><td class="m"><a href="https://github.com/__OWNER__/Bobby/blob/main/research/experiments/V1-ultrabullet.json">V1</a></td><td><b>Bobby 0.1.0 against its upstream version at 1+0.01</b></td><td class="m">1+0.01 in nodes</td><td class="n">3,000</td><td class="n">+21.1 ± 6.6 Elo</td><td class="n">measured</td></tr>
+<tr><td class="m"><a href="https://github.com/__OWNER__/Bobby/blob/main/research/experiments/V3-sf19.json">V3</a></td><td><b>Bobby 0.1.0 against Stockfish 19 at 1+0.01</b></td><td class="m">1+0.01 in nodes</td><td class="n">1,000</td><td class="n">+34.5 ± 11.9 Elo</td><td class="n">measured</td></tr>
 </tbody></table></div>
 <!-- research:end -->
     </div>

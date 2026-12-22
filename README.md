@@ -19,7 +19,7 @@
 Bobby is a UCI chess engine derived from [Stockfish](https://github.com/official-stockfish/Stockfish). It keeps Stockfish's search, neural network and speed, and looks for the settings that are right in long games and wrong in short ones. So far that is mostly the clock. In a game of one second per side, Stockfish leaves a quarter of its time unused. Bobby spends it.
 
 <!-- summary:start -->
-Against the Stockfish version it is based on, Bobby scored +21.1 ± 6.6 Elo at 1+0.01, in 3,000 games.
+Against the Stockfish version it is based on, Bobby scored +21.1 ± 6.6 Elo at 1+0.01, in 3,000 games. Against Stockfish 19, Bobby scored +34.5 ± 11.9 Elo at 1+0.01, in 1,000 games.
 <!-- summary:end -->
 
 This is an experimental release. The gain comes from very short games, and it shrinks as games get longer. In long analyses Bobby is as strong as the Stockfish version it is based on, not stronger.
@@ -60,6 +60,7 @@ Everything else is Stockfish's: principal variation search with its pruning and 
 | Time control | Threads | Against | Games | Won | Drawn | Lost | Elo, 95% interval | Likelihood of superiority |
 | :-- | --: | :-- | --: | --: | --: | --: | --: | --: |
 | 1+0.01 in nodes | 1 | Stockfish dev | 3,000 | 854 | 1,474 | 672 | **+21.1** ± 6.6 | >99.9% |
+| 1+0.01 in nodes | 1 | Stockfish 19 | 1,000 | 318 | 463 | 219 | **+34.5** ± 11.9 | >99.9% |
 <!-- results:end -->
 
 Same processor, threads, hash, compiler and flags for both sides, balanced openings played with both colours, no tablebases. [BENCHMARKS.md](BENCHMARKS.md) has the conditions, the speed comparison and what these numbers do not say.

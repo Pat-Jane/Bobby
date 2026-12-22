@@ -13,6 +13,7 @@ Bobby is measured against the Stockfish development version it is built on, and 
 | Time control | Threads | Against | Games | Won | Drawn | Lost | Elo, 95% interval | Likelihood of superiority |
 | :-- | --: | :-- | --: | --: | --: | --: | --: | --: |
 | 1+0.01 in nodes | 1 | Stockfish dev | 3,000 | 854 | 1,474 | 672 | **+21.1** ± 6.6 | >99.9% |
+| 1+0.01 in nodes | 1 | Stockfish 19 | 1,000 | 318 | 463 | 219 | **+34.5** ± 11.9 | >99.9% |
 <!-- results:end -->
 
 "In nodes" means that the clock counted nodes instead of milliseconds, as explained [below](#conditions). *Likelihood of superiority* is the probability that the engine which scored more is really the stronger one, given only that match. An interval that contains zero means the match did not settle the question.
@@ -49,6 +50,7 @@ Measured on one thread, in processor time and not in real time, so that other pr
 ## What the numbers do not say
 
 - They describe one processor, one operating system and short to medium time controls. A result at one second per game says nothing about a game of two hours.
+- Bobby inherits what Stockfish has gained since version 19. That part of its lead over Stockfish 19 is Stockfish's work. The matches against the development version show what Bobby adds.
 - In long searches Bobby uses its upstream version's values by design, so its advantage has to vanish as the time control grows.
 - Differences between engines that share nearly all of their code are not comparable with those in rating lists made of many unrelated engines.
 

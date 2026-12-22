@@ -1,0 +1,77 @@
+{
+  "id": "V3-sf19",
+  "kind": "match",
+  "title": "Bobby 0.1.0 against Stockfish 19 at 1+0.01",
+  "status": "done",
+  "decision": "completed",
+  "hypothesis": "",
+  "candidate": {
+    "name": "bobby",
+    "commit": "b1f327063c",
+    "dirty": "",
+    "source_tree": "a85e70936f145ae8ba1afab901ba7259d9bfdd5a",
+    "bench": 2586089,
+    "compiler": "clang",
+    "compiler_version": "clang version 23.1.8 (https://github.com/msys2/MINGW-packages 76c1cbab809b8c8bc3e32456db51b6da69fe1d60)",
+    "arch": "x86-64-avx512icl",
+    "pgo": true,
+    "extra": "",
+    "network": "nn-f12a5c2e781c.nnue",
+    "sha256": "78992ffe33323411e7fed3b592c4510a229b69e0ccab29639017de81ff61ed80"
+  },
+  "reference": {
+    "name": "sf19",
+    "commit": "edb0d9db67",
+    "dirty": "",
+    "source_tree": "",
+    "bench": 2497913,
+    "compiler": "clang",
+    "compiler_version": "clang version 23.1.8 (https://github.com/msys2/MINGW-packages 76c1cbab809b8c8bc3e32456db51b6da69fe1d60)",
+    "arch": "x86-64-avx512icl",
+    "pgo": true,
+    "extra": "-include iterator",
+    "network": "nn-1a298aa575a0.nnue",
+    "sha256": "3c02ea4404705378bea09b5b9c7c7a29a495b045e41edba7c220294f2ecdd9ea"
+  },
+  "options_candidate": {},
+  "options_reference": {},
+  "limit": "1+0.01",
+  "node_clock": true,
+  "threads": 1,
+  "hash": 16,
+  "book": "holdout",
+  "opening_offset": 20000,
+  "variant": "standard",
+  "max_games": 1000,
+  "chunk": 200,
+  "concurrency": 7,
+  "hardware": {
+    "cpu": "AMD Ryzen 7 7800X3D 8-Core Processor",
+    "logical_cores": 8,
+    "os": "win32"
+  },
+  "created": "2026-12-21T23:50:19Z",
+  "updated": "2026-12-22T00:06:40Z",
+  "seconds": 981.3,
+  "penta": [
+    6,
+    77,
+    244,
+    158,
+    15
+  ],
+  "wld": [
+    318,
+    219,
+    463
+  ],
+  "issues": {},
+  "result": {
+    "games": 1000,
+    "elo": 34.5092,
+    "ci95": 11.9044,
+    "nelo": 62.8615,
+    "nelo_ci95": 21.5343,
+    "los": 1.0
+  }
+}
