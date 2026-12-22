@@ -8,7 +8,8 @@ These are the next steps, in order of expected gain for the computing time they 
 
 The time plan of 0.1.0 is the largest gain so far, and it was found by replaying recorded games instead of playing new ones. The same method can answer more questions:
 
-- Games without an increment. At 2+0 the replayed games gave the new plan only 1% more nodes per move, against 12% at 2+0.02. Nobody has looked for a plan made for them.
+- A more even plan for games of a few seconds with an increment. The [analysis of V1](RESEARCH.md#where-short-games-are-decided) says that Bobby spends a little too much on the early moves. Replayed games predict 1 to 5 Elo at 1+0.01 for a factor of 1.125 and a horizon of 45 moves, where 0.1.0 has 1.5 and 25.
+- Games without an increment between two and fifteen seconds. The fixed share of the clock gains nothing there in replayed games.
 - Time controls with periods, such as 40 moves in two minutes. Bobby leaves them to Stockfish's plan.
 - When to stop a search. Bobby only changes how much time a move may take, and still stops by Stockfish's rules within that time.
 

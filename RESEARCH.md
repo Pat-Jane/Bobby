@@ -71,6 +71,18 @@ Stockfish's commit messages publish the results of tests that failed as well as 
   Elo, computed from the pair counts in the commit messages. Short is 10+0.1 and long 60+0.6, both on one thread. Sequential tests stop when they are ahead, so the gains are somewhat too high.
 - Several of the largest effects concern the last plies of the tree: whether a node with little depth left is searched, reduced or handed to quiescence search. They matter most when the tree is shallow, because then most nodes are of that kind.
 
+## Where short games are decided
+
+[`phases.py`](research/phases.py) lets an engine judge every position of a match. That shows when one side pulls ahead. These are the 3,000 games of V1, with the verdicts fitted to the results:
+
+| After move | 10 | 20 | 30 | 40 | 50 | 60 | End |
+| :-- | --: | --: | --: | --: | --: | --: | --: |
+| Score that Bobby can expect | 53.0% | 55.2% | 56.0% | 55.6% | 54.2% | 53.7% | 53.0% |
+
+Up to move 30 Bobby spends more time than Stockfish and gains. After that it spends less and gives half of the gain back. Each step divided by the difference in time gives the value of doubling the time of one move. It is 0.35 ± 0.06 percent of a point in moves 1 to 10, 0.38 ± 0.12 in moves 11 to 20, 0.31 ± 0.18 in moves 31 to 40 and 0.56 ± 0.13 in moves 41 to 50. Nothing suggests that early moves matter more.
+
+Two things follow. A plan that starves the late moves is wrong, and Stockfish has such a plan when there is no increment, which led to [the second part of the time plan](docs/TIME_MANAGEMENT.md#late-moves-without-an-increment). And Bobby's own plan at 1+0.01 leans a little too far towards the early moves, which is on the [roadmap](ROADMAP.md#1-the-clock-further).
+
 ## Ideas that did not work
 
 Kept here so that nobody has to repeat them without knowing.
