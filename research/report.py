@@ -50,6 +50,10 @@ def run_text(t: dict) -> str:
     import spsa
     if t.get("kind") == "surface":
         return f"{len(t['space'])} directions"
+    if t.get("kind") == "worth":
+        import worth
+        first, *_, last = worth.worth(t)
+        return f"twice the time for a move: {first['each']:.2f}% of a point early, {last['each']:.2f}% late"
     if t.get("kind") != "screen":
         return f"{len(t['params'])} values moved"
     rows, error = spsa.feature_effects(t)
