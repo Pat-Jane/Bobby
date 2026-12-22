@@ -122,6 +122,7 @@ Kept here so that nobody has to repeat them without knowing.
 | `pgn.py ID` | Write the games of a match with a clock in nodes as PGN |
 | `lineage.py table` | List how upstream's tunes changed each constant |
 | `phases.py ID` | Let an engine judge every position of a match, to see in which part of the game each side gives ground |
+| `worth.py run`, `show` | Measure what more time is worth at each stage of the game |
 | `clock.py record`, `replay` | Record how engines use their clock, and replay the games with another time plan, at another time control or with lag |
 | `prior.py` | Average the move ordering tables over many games and measure what they save. Needs the engine patch in `research/patches` |
 | `profile.py ENGINE` | Sample where the engine spends its time (Windows) |

@@ -28,6 +28,7 @@ import re
 import subprocess
 import threading
 import time
+from collections.abc import Callable
 
 import lab
 from board import Board
@@ -178,11 +179,12 @@ def duel(x: dict, fens: list[str], workers: int) -> dict:
     return {"penta": penta, "wld": wld, "issues": issues, "games": games}
 
 
-def play_game(first: Engine, second: Engine, fen: str, limit: int | tuple[int, int], moves: list[str] | None = None,
+def play_game(first: Engine, second: Engine, fen: str, limit: int | tuple[int, int] | Callable, moves: list[str] | None = None,
               both_clocks: bool = False, late: list[int] | None = None) -> float:
     """Play one game and return the score of `first`, who moves first. `moves` receives the game.
     With `both_clocks` each engine is told what is left on both clocks. A side that has used more of
-    a clock in nodes than it had loses, and `late` receives its number, 0 for `first`.
+    a clock in nodes than it had loses, and `late` receives its number, 0 for `first`. The limit can
+    also be a function of the engine and the number of its move, from 1 on, that returns nodes.
 
     A game ends by the rules of chess, or earlier by Fishtest's adjudication: a loss after three own
     moves at or below -600, a draw after move 34 when eight consecutive moves by each side stay
@@ -198,7 +200,8 @@ def play_game(first: Engine, second: Engine, fen: str, limit: int | tuple[int, i
     while len(moves) < 400:
         side = len(moves) & 1
         eng = (first, second)[side]
-        best, cp = eng.go(f"position fen {fen}" + (" moves " + " ".join(moves) if moves else ""), limit,
+        now = limit(eng, len(moves) // 2 + 1) if callable(limit) else limit
+        best, cp = eng.go(f"position fen {fen}" + (" moves " + " ".join(moves) if moves else ""), now,
                           (clock[True], clock[False]) if both_clocks else None)
         if clock:
             used = re.search(r" nodes (\d+)", eng.last)
