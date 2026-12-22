@@ -21,10 +21,11 @@ from concurrent.futures import ThreadPoolExecutor
 UPSTREAM_BENCH = 2363272
 
 # The same for time management: nodes used by one side in the first twelve moves of LINE, on a
-# clock of 1+0.01 that counts 1,000 nodes as a millisecond. The second value is Bobby's own. As
-# long as it and the bench stay the same, so do the games of the recorded matches.
+# clock of 1+0.01 that counts 1,000 nodes as a millisecond.
 UPSTREAM_CLOCK = 202086
-CLOCK = 344595
+# Bobby's own values, by base time and increment in milliseconds. As long as they and the bench
+# stay the same, so do the games of the recorded matches.
+CLOCK = {(1000, 10): 344595, (10000, 0): 1168604}
 LINE = ("e2e4 e7e5 g1f3 b8c6 f1b5 a7a6 b5a4 g8f6 e1g1 f8e7 f1e1 b7b5 a4b3 d7d6 c2c3 e8g8 h2h3 c6a5 b3c2 c7c5 "
         "d2d4 d8c7 b1d2 c5d4").split()
 
@@ -173,18 +174,10 @@ def clock_off_is_upstream(path, a):
 
 @test
 def clock_on_signature(path, a):
-    """With Adaptive Search on, short games are planned as in the recorded matches"""
-    got = clock_signature(path)
-    assert got == CLOCK, f"{got} nodes, expected {CLOCK}"
-
-
-@test
-def no_increment(path, a):
-    """Without an increment, the first moves leave more on the clock than upstream leaves"""
-    on = clock_signature(path, base=10000, inc=0)
-    off = clock_signature(path, ("Adaptive Search", "false"), base=10000, inc=0)
-    assert on < 0.8 * off, f"{on} nodes, upstream {off}"
-    return f"{on / 1e6:.2f} instead of {off / 1e6:.2f} seconds for twelve moves of a game in ten"
+    """With Adaptive Search on, the clock is spent as in the recorded matches"""
+    for (base, inc), expected in CLOCK.items():
+        got = clock_signature(path, base=base, inc=inc)
+        assert got == expected, f"{got} nodes at {base / 1000:g}+{inc / 1000:g}, expected {expected}"
 
 
 @test
