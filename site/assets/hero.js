@@ -2,14 +2,12 @@
 (function () {
   "use strict";
   var canvas = document.querySelector("[data-knight]");
-  if (!canvas || !window.Knight) return;
-  var ctx = canvas.getContext("2d");
+  if (!canvas || !window.Figure) return;
+  var screen = new Figure.Screen(canvas);
   // ?still=1.2 shows a single frame at that angle, for screenshots and artwork
   var pose = /[?&]still=(-?[\d.]+)/.exec(location.search);
   var still = pose || matchMedia("(prefers-reduced-motion: reduce)").matches;
-  var knight, atlas, cols, rows, cw, ch, seen, tint = [0, 0], aim = [0, 0], visible = true, last = 0, angle = pose ? +pose[1] : -0.62;
-  var glyphs = Knight.GLYPHS, slot = {};
-  for (var i = 0; i < glyphs.length; i++) slot[glyphs.charCodeAt(i)] = i;
+  var knight, tint = [0, 0], aim = [0, 0], visible = true, last = 0, angle = pose ? +pose[1] : -0.62;
 
   function layout() {
     var hero = canvas.parentNode, dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -18,25 +16,13 @@
     hero.style.height = Math.round(text + 30 + piece * 2.02) + "px";
     var box = { width: hero.clientWidth, height: hero.clientHeight };
     var small = box.width < 760, size = small ? 8 : 10;
-    cw = Math.round(size * 0.61 * dpr); ch = Math.round(size * 1.05 * dpr);
-    cols = Math.ceil(box.width * dpr / cw); rows = Math.ceil(box.height * dpr / ch);
-    canvas.width = cols * cw; canvas.height = rows * ch;
+    var cw = Math.round(size * 0.61 * dpr), ch = Math.round(size * 1.05 * dpr);
+    screen.fit(Math.ceil(box.width * dpr / cw), Math.ceil(box.height * dpr / ch), cw, ch, size * dpr);
     canvas.style.width = canvas.width / dpr + "px"; canvas.style.height = canvas.height / dpr + "px";
-    // One sprite per glyph and brightness: drawing is then a plain copy
-    atlas = document.createElement("canvas");
-    atlas.width = cw * glyphs.length; atlas.height = ch * Knight.LEVELS;
-    var a = atlas.getContext("2d");
-    a.font = "400 " + size * dpr + 'px "IBM Plex Mono", monospace';
-    a.textAlign = "center"; a.textBaseline = "alphabetic"; a.fillStyle = "#f2f0ea";
-    for (var level = 1; level < Knight.LEVELS; level++) {
-      a.globalAlpha = Knight.alpha(level);
-      for (var g = 0; g < glyphs.length; g++) a.fillText(glyphs[g], (g + 0.5) * cw, level * ch + ch * 0.79);
-    }
-    seen = new Uint32Array(cols * rows);
     // The piece stands under the text, sized so that its whole head shows above the fold
     view.scale = piece * dpr / cw;
     view.aspect = ch / cw;
-    view.cx = cols / 2 - view.scale * 0.05;
+    view.cx = screen.cols / 2 - view.scale * 0.05;
     view.cy = (text + 30 + piece) * dpr / ch;
     view.fade = piece * 0.62 * dpr / ch;
     view.points = small ? 34000 : 0;
@@ -47,15 +33,8 @@
   function draw() {
     view.angle = angle;
     view.light[0] = -0.62 + tint[0] * 0.35; view.light[1] = 0.62 - tint[1] * 0.2;
-    knight.frame(cols, rows, view);
-    var light = knight.light, glyph = knight.glyph;
-    for (var r = 0, t = 0; r < rows; r++) for (var c = 0; c < cols; c++, t++) {
-      var level = light[t], key = level ? level << 16 | glyph[t] : 0;
-      if (seen[t] === key) continue;
-      seen[t] = key;
-      ctx.clearRect(c * cw, r * ch, cw, ch);
-      if (level) ctx.drawImage(atlas, slot[glyph[t]] * cw, level * ch, cw, ch, c * cw, r * ch, cw, ch);
-    }
+    knight.frame(screen.cols, screen.rows, view);
+    screen.show(knight.light, knight.glyph);
   }
 
   function tick(now) {
@@ -73,7 +52,7 @@
 
   var fonts = document.fonts ? document.fonts.load('400 9px "IBM Plex Mono"', "KQN#1a") : Promise.resolve();
   Promise.all([fetch(canvas.dataset.knight).then(function (r) { return r.arrayBuffer(); }), fonts]).then(function (got) {
-    knight = new Knight(got[0]);
+    knight = new Figure(got[0]);
     view.gain = still ? 1 : 0;
     layout(); draw();
     if (!still) requestAnimationFrame(tick);

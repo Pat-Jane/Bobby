@@ -1,4 +1,5 @@
-/* Bobby's knight: a sculpted point cloud, lit and drawn with the characters of chess notation.
+/* Figures in characters: a sculpted point cloud, lit and drawn with the characters of chess notation.
+   Bobby's knight and the cod that stands for Stockfish are both made this way.
 
    Every glyph on screen can appear in a game score: files and ranks, piece letters, captures,
    castling, promotions, checks and results. Brighter surfaces get heavier glyphs.
@@ -14,7 +15,7 @@
   var DIST = 5.2;                  // camera distance in model units (the model is 2 units tall)
   var FLOOR = -1;                  // height of the board
 
-  function Knight(buffer) {
+  function Figure(buffer) {
     var bytes = new Uint8Array(buffer), n = Math.floor(bytes.length / 10), view = new DataView(buffer);
     var p = (this.p = new Float32Array(n * 3)), m = (this.m = new Float32Array(n * 3)), c = (this.c = new Float32Array(n));
     for (var i = 0; i < n; i++) {
@@ -32,8 +33,9 @@
   /* Draw one frame into this.light (0..LEVELS-1, 0 is empty) and this.glyph (char codes).
      o: angle, tilt, scale (cells per unit, horizontally), aspect (cell height / width),
         cx, cy (cell position of the model's centre), light: [x, y, z], fade: rows to fade out,
-        points: how many points to use, gain: overall brightness */
-  Knight.prototype.frame = function (cols, rows, o) {
+        points: how many points to use, gain: overall brightness,
+        swim: { size, phase, x, y } bends the model sideways in a wave that travels along (x, y) */
+  Figure.prototype.frame = function (cols, rows, o) {
     var size = cols * rows, i;
     if (this.size !== size) {
       this.size = size;
@@ -50,11 +52,17 @@
     var L = o.light, ll = Math.hypot(L[0], L[1], L[2]), lx = L[0] / ll, ly = L[1] / ll, lz = L[2] / ll;
     // Half vector for the highlight, with the viewer on +z
     var hl = Math.hypot(lx, ly, lz + 1), hx = lx / hl, hy = ly / hl, hz = (lz + 1) / hl;
-    var P = this.p, M = this.m, C = this.c, n = Math.min(this.n, o.points || this.n);
+    var P = this.p, M = this.m, C = this.c, n = Math.min(this.n, o.points || this.n), swim = o.swim;
     var sx = o.scale, sy = o.scale / o.aspect;
 
     for (i = 0; i < n; i++) {
       var j = i * 3, x = P[j], y = P[j + 1], z = P[j + 2], a = M[j], b = M[j + 1], d = M[j + 2];
+      if (swim) {
+        // Small at the head, wide at the tail. The slope of the wave tips the surface with it
+        var along = x * swim.x + y * swim.y, reach = (along + 1.15) * 0.43, wave = 2.6 * along - swim.phase, sine = Math.sin(wave);
+        var width = swim.size * reach * reach, slope = swim.size * (0.86 * reach * sine + 2.6 * reach * reach * Math.cos(wave));
+        z += width * sine; a -= slope * d * swim.x; b -= slope * d * swim.y;
+      }
       var X = ca * x + sa * z, Z = -sa * x + ca * z, A = ca * a + sa * d, D = -sa * a + ca * d;
       var Y = ct * y - st * Z, W = st * y + ct * Z, B = ct * b - st * D, E = st * b + ct * D;
       if (E < -0.12) continue;
@@ -133,11 +141,45 @@
     return this;
   };
 
-  Knight.LEVELS = LEVELS;
-  Knight.GLYPHS = RAMP.join("").split("").filter(function (c, i, a) { return a.indexOf(c) === i; }).join("");
+  Figure.LEVELS = LEVELS;
+  Figure.GLYPHS = (RAMP.join("") + "0").split("").filter(function (c, i, a) { return a.indexOf(c) === i; }).join("");
   // Text brightness for a level: dark parts recede into the ground without vanishing
-  Knight.alpha = function (level) { return level ? 0.10 + 0.90 * Math.pow(level / (LEVELS - 1), 0.92) : 0; };
+  Figure.alpha = function (level) { return level ? 0.10 + 0.90 * Math.pow(level / (LEVELS - 1), 0.92) : 0; };
 
-  if (typeof module !== "undefined" && module.exports) module.exports = Knight;
-  else root.Knight = Knight;
+  /* A canvas of character cells. One sprite per glyph and brightness makes drawing a plain copy,
+     and only the cells that changed are drawn. Sizes are in device pixels. */
+  function Screen(canvas) {
+    this.canvas = canvas;
+    this.ctx = canvas.getContext("2d");
+  }
+  Screen.prototype.fit = function (cols, rows, cw, ch, font) {
+    var glyphs = Figure.GLYPHS, atlas = this.atlas = document.createElement("canvas"), a = atlas.getContext("2d");
+    this.cols = cols; this.rows = rows; this.cw = cw; this.ch = ch;
+    this.canvas.width = cols * cw; this.canvas.height = rows * ch;
+    atlas.width = cw * glyphs.length; atlas.height = ch * LEVELS;
+    a.font = "400 " + font + 'px "IBM Plex Mono", monospace';
+    a.textAlign = "center"; a.textBaseline = "alphabetic"; a.fillStyle = "#f2f0ea";
+    this.slot = {};
+    for (var g = 0; g < glyphs.length; g++) this.slot[glyphs.charCodeAt(g)] = g;
+    for (var level = 1; level < LEVELS; level++) {
+      a.globalAlpha = Figure.alpha(level);
+      for (g = 0; g < glyphs.length; g++) a.fillText(glyphs[g], (g + 0.5) * cw, level * ch + ch * 0.79);
+    }
+    this.seen = new Uint32Array(cols * rows);
+  };
+  /* light and glyph: one brightness step and one character code for each cell */
+  Screen.prototype.show = function (light, glyph) {
+    var ctx = this.ctx, seen = this.seen, cw = this.cw, ch = this.ch;
+    for (var r = 0, t = 0; r < this.rows; r++) for (var c = 0; c < this.cols; c++, t++) {
+      var level = light[t], key = level ? level << 16 | glyph[t] : 0;
+      if (seen[t] === key) continue;
+      seen[t] = key;
+      ctx.clearRect(c * cw, r * ch, cw, ch);
+      if (level) ctx.drawImage(this.atlas, this.slot[glyph[t]] * cw, level * ch, cw, ch, c * cw, r * ch, cw, ch);
+    }
+  };
+  Figure.Screen = Screen;
+
+  if (typeof module !== "undefined" && module.exports) module.exports = Figure;
+  else root.Figure = Figure;
 })(this);

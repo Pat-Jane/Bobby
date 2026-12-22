@@ -37,10 +37,12 @@ The deep value of every parameter is upstream's constant. With `Adaptive Search`
 ## Reproducing the artwork
 
 ```sh
-python tools/brand/logo.py                    # logo, marks, favicon, Windows icon
-python tools/brand/knight_model.py            # the knight as a cloud of points, site/assets/knight.bin
-python tools/brand/render.py                  # banner, GIF, social preview, release image
+python tools/brand/logo.py                                 # logo, marks, favicon, Windows icon, and the mark for Stockfish
+python tools/brand/knight_model.py site/assets/knight.bin  # the knight as a cloud of points
+python tools/brand/cod_model.py site/assets/cod.bin        # the cod that stands for Stockfish
+python tools/brand/render.py                               # banner, GIF, social preview, release image
 python tools/site/record_analysis.py src/bobby site/data/analysis.json
+python tools/site/export_games.py                          # every game against Stockfish, from work/pgn
 ```
 
 They need numpy and Pillow, and Node for the renderer that the website uses too.

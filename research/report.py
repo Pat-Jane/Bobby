@@ -150,6 +150,49 @@ def sentence(rows: list[dict], short: bool = False) -> str:
     return " ".join(out)
 
 
+# --------------------------------------------------------------------------- head to head
+
+COUNT = {1: "one", 2: "two", 3: "three", 4: "four", 5: "five", 6: "six", 7: "seven", 8: "eight", 9: "nine", 10: "ten"}
+
+
+def special(x: dict) -> str:
+    """What sets a match apart from the plain ones: one thread, a clock in nodes, the version Bobby is based on."""
+    return ("Chess960" if x["variant"] != "standard" else f"{COUNT[x['threads']]} threads" if x["threads"] > 1
+            else "real clock" if not x.get("node_clock") else opponent(x))
+
+
+def told(x: dict) -> str:
+    s = stats(x)
+    how = {"Chess960": " in Chess960", "real clock": " with a real clock"}.get(special(x), f" with {special(x)}" if x["threads"] > 1 else "")
+    verdict = ("too close to say who is stronger" if abs(s["elo"]) < s["ci95"] else f"{'Bobby' if s['elo'] > 0 else opponent(x)} is ahead")
+    return f"{grouped(s['games'])} games at {x['limit']}{how} against {opponent(x)}. {together(result_text(x))}: {verdict}."
+
+
+def versus_html(rows: list[dict]) -> str:
+    games = grouped(sum(stats(x)["games"] for x in rows))
+    return (f'<p class="sub">{COUNT[len(rows)].capitalize()} matches, {games} games, and all of them are here. Each opening was played '
+            "twice, with colours swapped. Every character below is one game: pick any to replay it next to its twin.</p>")
+
+
+def tally_html(x: dict) -> str:
+    """The first match, as it stands before the page's script takes over."""
+    w, l, d = x["wld"]
+    cell = lambda key, n, text: f'<div><dt>{text}</dt><dd data-count="{key}">{grouped(n)}</dd></div>'
+    return (f'<dl>{cell("w", w, "won")}{cell("d", d, "drawn")}{cell("l", l, "won")}</dl>\n'
+            f'<div class="block"><canvas data-games role="img" aria-label="{told(x)}"></canvas></div>\n<p class="told" data-told-here>{told(x)}</p>')
+
+
+def matches_html(rows: list[dict]) -> str:
+    out = ['<div class="matches" data-matches role="tablist" aria-label="Matches">']
+    for i, x in enumerate(rows):
+        s, (w, l, d) = stats(x), x["wld"]
+        bar = "".join(f'<i style="flex-grow:{n}"></i>' for n in (w, d, l))
+        out.append(f'<button type="button" role="tab" aria-selected="{str(i == 0).lower()}" data-match="{x["id"]}" data-told="{told(x)}">'
+                   f'<b>{x["limit"]}</b><span>{special(x)}</span><u aria-hidden="true">{bar}</u>'
+                   f'<em><b>{signed(s["elo"])}</b> \u00b1 {s["ci95"]:.1f}</em></button>')
+    return "\n".join(out + ["</div>"])
+
+
 TARGETS = (5, 10, 25, 50, 100)
 
 
@@ -365,6 +408,7 @@ def main() -> None:
         "research": put(research_html(xs)),
         "summary": f'<p class="sub">{html.escape(together(sentence(v, short=True)))}</p>',
         "targets": targets_html(v),
+        **({"versus": versus_html(v), "tally": tally_html(v[0]), "matches": matches_html(v)} if v else {}),
     })
     for doc in ("README.md", "BENCHMARKS.md", "RESEARCH.md", f"docs/releases/{version()}.md"):
         fill(ROOT / doc, {"results": table_md(v), "speed": speed_md(speed) if speed else "", "experiments": research_md(xs),
