@@ -67,9 +67,22 @@ All of this was measured with a clock that counts 1,000 nodes as a millisecond, 
 
 ## How much is left
 
-That depends on what more time is worth at each stage of the game. If doubling it is worth the same for every move, the best plan spends in proportion to the chance that the game is still going on, until only the increment is left. Replayed with the lengths of real games, such a plan has 7% more nodes per move than Stockfish's at 10+0.1, where Bobby has 1%. At one and two seconds it has no more than Bobby.
+That depends on what more time is worth at each stage of the game. [`research/worth.py`](../research/worth.py) has measured it for searches of 20,000 nodes: doubling the time of one move gains [half a percent of a point in the first twenty moves and a tenth after move 40](../RESEARCH.md#what-more-time-is-worth). With these values, the chance that a move is still played and the spread between easy and hard moves, the best possible plan can be computed. Against Stockfish's plan it would gain, in Elo:
 
-But the assumption is doubtful. In the match at 15+0 Bobby had a fifth less time than Stockfish for each of the first thirty moves and more for the later ones, which by this measure comes to the same, and it lost. [`research/worth.py`](../research/worth.py) measures the value of time directly, stage by stage. That is the next step.
+| Time control | Bobby 0.1.0 | Best plan by move number |
+| :-- | --: | --: |
+| 1+0.01 | 27 | 44 |
+| 2+0.02 | 7 | 16 |
+| 10+0.1 | 1 | 4 |
+| 2+0 | 0 | 31 |
+| 15+0 | 0 | 5 |
+
+These are estimates from a model, not results, and only a rough guide. In matches Bobby 0.1.0 gained 21 ± 7 Elo at 1+0.01 and 15 ± 8 at 2+0.02. Two things follow:
+
+- At 10+0.1 Stockfish's plan is close to the best one. More strength there has to come from the search.
+- Without an increment there is something to gain in very short games. The plan that Bobby had for these games [lost](../research/experiments/V8-no-increment.json) because it did the opposite of what the values ask for: it gave the first thirty moves less time.
+
+A plan that follows the values more closely is being tested. So are other rules for the moment when a search stops. Stockfish decides that well already. Against fixed times with the same average it scored +52.5 ± 13.4 Elo ([O2](../research/tuning/O2.json)).
 
 ## Turning it off
 

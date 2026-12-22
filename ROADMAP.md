@@ -4,14 +4,15 @@ The aim is an engine that beats Stockfish on equal terms. The targets are +5, +1
 
 These are the next steps, in order of expected gain for the computing time they need.
 
-## 1. What time is worth
+## 1. The clock
 
-The time plan of 0.1.0 is the largest gain so far. The next one depends on a number: what more time is worth at each stage of the game. [`worth.py`](research/worth.py) measures it, and that run is next in the queue.
+The time plan of 0.1.0 is the largest gain so far. [What more time is worth](RESEARCH.md#what-more-time-is-worth) at each stage of the game has now been measured, and it shows [how much is left](docs/TIME_MANAGEMENT.md#how-much-is-left).
 
-- If time is worth the same in every move, a plan that spends in proportion to the chance that the game is still going on has 7% more nodes per move than Stockfish's at 10+0.1. That would be worth a few Elo at the time control of the targets above. If early moves are worth more, the same method gives the plan for that.
-- Games without an increment. Bobby's first plan for them [lost at 15+0](docs/TIME_MANAGEMENT.md#what-bobby-does) and was removed. A better one needs the same number.
-- Time controls with periods, such as 40 moves in two minutes. Bobby leaves them to Stockfish's plan.
+- Games without an increment. Bobby's first plan for them [lost at 15+0](docs/TIME_MANAGEMENT.md#what-bobby-does) and was removed. One that follows the measured values scored +8.3 ± 7.9 Elo at 2+0 ([N1](research/experiments/N1-sudden-death.json)). At 15+0 there is room for about 5 Elo.
 - When to stop a search. Bobby only changes how much time a move may take, and still stops by Stockfish's rules within that time.
+- Time controls with periods, such as 40 moves in two minutes. Bobby leaves them to Stockfish's plan.
+
+At 10+0.1 a better plan can add only a few Elo. The targets above need a better search.
 
 ## 2. More games for the search constants
 

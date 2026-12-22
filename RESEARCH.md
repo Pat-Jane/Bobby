@@ -45,6 +45,25 @@ This works through [`research/queue.txt`](research/queue.txt) from top to bottom
 | [V8](research/experiments/V8-no-increment.json) | A time plan of Bobby's own without an increment, at 15+0 | 15+0 in nodes | 500 | −15.3 ± 14.3 Elo | dropped |
 | [V6](research/experiments/V6-blitz.json) | Bobby 0.1.0 against its upstream version at 10+0.1 | 10+0.1 in nodes | 500 | +5.6 ± 14.9 Elo | measured |
 | [V10](research/experiments/V10-no-increment.json) | Bobby 0.1.0 against its upstream version at 15+0 | 15+0 in nodes | 500 | −6.3 ± 13.8 Elo | measured |
+| [W1](research/tuning/W1.json) | What is more time worth at each stage of a game? | 20,000 nodes | 8,000 | twice the time for a move: 0.53% of a point early, 0.11% late | measured |
+| [O1](research/tuning/O1.json) | Does 30% more time win what W1 says? | 1.3+0.013 against 1+0.01 in nodes | 1,200 | +58.5 ± 10.2 Elo, expected +56.9 | measured |
+| [O2](research/tuning/O2.json) | What is it worth to think longer where it is hard? | 1+0.01 against fixed times in nodes | 800 | +52.5 ± 13.4 Elo | measured |
+| [P1](research/experiments/P1-mini.json) | The plan by value and score against Stockfish's, 10+0.1 in miniature | 10+0.1, 100 nodes per ms | 1,372 | +23.1 ± 10.3 Elo | stopped |
+| [P2](research/experiments/P2-real.json) | The plan by value and score against Stockfish's at 10+0.1 | 10+0.1 in nodes | 96 | −29.0 ± 34.1 Elo | stopped |
+| [P3](research/experiments/P3-score.json) | What does the score rule add to the plan by move number? | 10+0.1, 100 nodes per ms | 788 | −23.4 ± 13.6 Elo | dropped |
+| [P4](research/experiments/P4-mini.json) | The plan by move number alone against Stockfish's, 10+0.1 in miniature | 10+0.1, 100 nodes per ms | 784 | +23.5 ± 13.0 Elo | stopped |
+| [M1](research/tuning/M1.json) | What makes the plan by move number better? | 10+0.1 in nodes | 892 | 1 of 18 gain, 1 lose | measured |
+| [M2](research/tuning/M2.json) | When should a search stop? | 10+0.1 in nodes | 916 | 1 of 13 gain, 0 lose | measured |
+| [U1](research/tuning/U1.json) | Which of upstream's latest tunes for very long games should be taken back at 1+0.01? | 1+0.01 in nodes | 1,188 | 1 of 14 gain, 1 lose | measured |
+| [U2](research/tuning/U2.json) | In which direction do short searches want upstream's tunes to go? | 1+0.01 in nodes | 3,868 | 1 of 22 gain, 2 lose | measured |
+| [N1](research/experiments/N1-sudden-death.json) | The plan by what time is worth against Stockfish's, at 2+0 | 2+0 in nodes | 2,000 | +8.3 ± 7.9 Elo | measured |
+| [M3](research/tuning/M3.json) | Should a move get less time when the game is even or decided? | 10+0.1 in nodes | 4,000 | 1 of 8 gain, 1 lose | measured |
+| [N2](research/experiments/N2-plan-1s.json) | The plan by what time is worth against the plan of Bobby 0.1.0, at 1+0.01 | 1+0.01 in nodes | 3,000 | +5.8 ± 6.7 Elo | measured |
+| [E1](research/experiments/E1-learn.json) | An evaluation that learns during the game, at 20,000 nodes | 20,000 nodes | 198 | −80.4 ± 25.8 Elo | stopped |
+| [C1](research/experiments/C1-prune.json) | Late quiet moves pruned by their fitted chance to refute, at 20,000 nodes | 20,000 nodes | 576 | −0.6 ± 16.9 Elo | repeated as C2 |
+| [C2](research/experiments/C2-prune.json) | Late quiet moves pruned by their fitted chance to refute, with an honest bound | 20,000 nodes | 1,600 | +2.0 ± 9.7 Elo | dropped |
+| [C3](research/experiments/C3-reduce.json) | Late quiet moves pruned and reduced by their fitted chance to refute | 20,000 nodes | 768 | −23.1 ± 14.5 Elo | dropped |
+| [C4](research/tuning/C4.json) | In which direction should the pruning by chance move? | 20,000 nodes | 1,866 | 0 of 8 gain, 0 lose | dropped |
 <!-- experiments:end -->
 
 Each row links to its record: the engines with their source revision and checksum, compiler, hardware, limits, openings, settings and the results by pair of games. Where an experiment tested an expectation, the record states it as it was written before the first game.
@@ -86,9 +105,22 @@ Stockfish's commit messages publish the results of tests that failed as well as 
 | :-- | --: | --: | --: | --: | --: | --: | --: |
 | Score that Bobby can expect | 53.0% | 55.2% | 56.0% | 55.6% | 54.2% | 53.7% | 53.0% |
 
-Up to move 30 Bobby spends more time than Stockfish and gains. After that it spends less and gives half of the gain back. Each step divided by the difference in time gives the value of doubling the time of one move. It is 0.35 ± 0.06 percent of a point in moves 1 to 10, 0.38 ± 0.12 in moves 11 to 20, 0.31 ± 0.18 in moves 31 to 40 and 0.56 ± 0.13 in moves 41 to 50. Nothing in these numbers suggests that early moves matter more.
+Up to move 30 Bobby spends more time than Stockfish and gains. After that it spends less and gives half of the gain back.
 
-The match V8 does. At 15+0 Bobby had less time than Stockfish for each of the first thirty moves and more for the later ones. If time were worth the same everywhere, that would have come to the same, but Bobby scored −15.3 ± 14.3 Elo. The two results disagree, and [the best time plan depends on the answer](docs/TIME_MANAGEMENT.md#how-much-is-left). [`worth.py`](research/worth.py) measures it directly.
+### What more time is worth
+
+A time plan has to know what more time gains at each stage of the game. [`worth.py`](research/worth.py) measures it (W1). Stockfish played itself at 20,000 nodes per move, and in every pair of games a coin decided for each stage which side got more nodes there and which got fewer. After 4,000 pairs, doubling the time of a single move gains this much:
+
+| Moves | 1–10 | 11–20 | 21–30 | 31–40 | 41–55 | From 56 |
+| :-- | --: | --: | --: | --: | --: | --: |
+| Gain, % of a point | 0.53 ± 0.05 | 0.51 ± 0.05 | 0.39 ± 0.05 | 0.30 ± 0.06 | 0.10 ± 0.07 | 0.11 ± 0.10 |
+
+A game that is over by then counts as no gain, as it has to in a time plan. Twice the time for every move comes to about +127 Elo at this size of search. Two matches with [`odds.py`](research/odds.py) checked the numbers in games with a clock:
+
+- With 30% more time Stockfish scored +58.5 ± 10.2 Elo against itself. The table predicts +56.9 (O1).
+- One side used Stockfish's time management. The other got the average time for every move, whatever the position. The first scored +52.5 ± 13.4 Elo (O2). Thinking longer where it is hard is worth about as much as 30% more time.
+
+An earlier estimate had divided the steps of the table of V1 by the differences in time and found about the same value for all moves. It mixed two things. Late in the game Bobby has less time, but it also lives on the increment, and then it cannot think longer where it is hard.
 
 ## Ideas that did not work
 
@@ -101,6 +133,20 @@ Kept here so that nobody has to repeat them without knowing.
 **Scaling recorded clocks up.** Games of 15 seconds or a minute take long to record, so games at 5+0 were replayed at 60+0. On paper, a plan that gives every move the same share of the clock then had 15 to 30% more nodes per move than Stockfish's. In real games at 60+0 (D2) it ended with half of its minute unused and stood at −19 ± 40 Elo when the match was stopped after 56 games. A move uses 1.7 times its plan at 5+0 and 1.3 times at 15+0, because longer searches settle on a move sooner. The replay had assumed the same factor for both. Stockfish's plan makes up for this effect, and most of the flaw that the replay had found in it does not exist. The tool now contains a curve for it, fitted to 44,000 recorded moves, and predicts the clocks of games it has not seen.
 
 **A time plan without an increment.** Bobby's plan uses the time that Stockfish sets aside for delays. In games without an increment the late moves need that time, so for a while Bobby took three quarters of Stockfish's share for each move there. Replays gave it as many nodes per move as Stockfish's plan at 5+0 and 15+0, and a few more at 60+0. In games at 15+0 it scored −15.3 ± 14.3 Elo (V8). Version 0.1.0 uses Stockfish's plan when there is no increment.
+
+**Less time where the score is even.** [`worth.py`](research/worth.py) can also sort the moves by score. In 1,296 pairs of games (W2), more time gained next to nothing within a quarter of a pawn of zero and beyond two and a half pawns, and half a percent of a point per move in between. So a new plan gave the moves at both ends 40% of their usual time and shared the rest among the others. Against the same plan without this rule it scored −23.4 ± 13.6 Elo (P3), and weaker forms of the rule gained nothing in 2,000 pairs (M3). That a longer search gains little at a score does not mean that a shorter one costs little.
+
+**Stopping by the share of the best move.** Stockfish knows which share of the nodes went into the best move, and lets a high one shorten the search a little. [`thinking.py`](research/thinking.py) recorded searches three times as long as usual and let a deeper search judge what each doubling had gained. A rule that relies on the share much more found the right move up to 2% more often in the same time. In games it gained nothing: −9.9 ± 11.8 Elo in 458 pairs (M2). A likely reason is that time spent on a move that does not change is not lost. The next search finds the work in the hash table.
+
+**10+0.1 in miniature.** A game at 10+0.1 takes half a minute of computing time. With 100 nodes per millisecond instead of 1,000 it takes three seconds, and the engines still plan as for 10+0.1. Against Stockfish such games mislead. Its plan is not made for so few nodes and spends 600 ms on each of the first ten moves instead of 420. Two new plans gained 23 Elo each there (P1, P4), which says little about real games at 10+0.1. Miniatures are still useful to compare two versions of Bobby.
+
+**Faster network updates.** A profile shows that more than 40% of the search time goes into keeping the first layer of the network up to date, most of it into adding up rows of weights. Two ideas to save some of that failed. The first was to fetch the rows from memory in another way: thirteen patterns were tried, and none was faster than the one line per row that upstream fetches. The second was a cache for the sums. A third of all changes repeats one of the last thousand, so their sums could be kept and looked up. [The patch](research/patches/change-cache.patch) plays the same moves but is 2.2% ± 1.6 slower, and other sizes and rules for what to keep were no better. The rows of a change that repeats are still close to the processor. Adding them up again costs no more than finding the sum.
+
+**Pruning by a fitted chance.** Stockfish drops late quiet moves by four rules with limits tuned by hand. A [special build](research/patches/probe.patch) searched every move of 515,000 nodes to every depth and dropped none, so it is known which moves would have refuted their position and what the four rules would have done with them. From these records came one formula for the chance that a move refutes. At single nodes it was better than the four rules at every depth. For the same number of nodes it found 90.4 instead of 89.0% of the refutations at depth 2, and against a search three plies deeper it made about 4% fewer mistakes at depths up to five. In games it was as strong as the four rules and no stronger: +2.0 ± 9.7 Elo in 1,600 games (C2), and no change to it helped in 933 pairs (C4). Reductions by the same formula looked better still on paper and lost 23.1 ± 14.5 Elo (C3). [The patch](research/patches/chance.patch) has both. A possible reason is that the formula leans on the tables of past successes. A move with a bad record is then never searched, and its record never improves.
+
+**The network as a move orderer.** For every position the network computes 1,024 numbers, which might also say what move to try first. To judge this fairly, sampled nodes tried their quiet moves in random order. The tables of past successes put the best move at place 4.9 on average. With the network's numbers added it came to place 4.5, at a cost of about 5% of the speed. A few simple properties of a move, such as whether it leaves or reaches an attacked square, brought it to 4.1 for almost nothing.
+
+**An evaluation that learns during the game.** The last layer of the network is small enough to be adjusted while the engine plays. [This version](research/patches/learning-eval.patch) corrected it after each search result. On recorded positions the evaluation became more accurate. In 198 games at 20,000 nodes it lost 80.4 ± 25.8 Elo (E1). The gain on paper came from the choice of positions: where the evaluation is high and right, the search stops at once and nothing is learned, so the corrections drift to one side.
 
 **A model of all constants at once.** [`surface.py`](research/surface.py) fits one model, the Elo of a setting, to every pair of games played so far, and plays the next pair where the best setting may still be. After 286 pairs with 44 directions (J1) its predictions were compared with games that it had not seen. They had nothing to do with the results. The effects of single constants are a few Elo, and a few thousand games cannot tell them apart, however cleverly they are combined.
 
@@ -119,15 +165,19 @@ Kept here so that nobody has to repeat them without knowing.
 | `lab.py sprt ID CANDIDATE REFERENCE` | Sequential test, by default between 0 and 5 Elo |
 | `lab.py match ID CANDIDATE REFERENCE` | Match of fixed length. With `--both-clocks` each engine also knows how much time the other has left, which a clock in nodes normally hides |
 | `lab.py replay ID ENGINE` | Play some games of a finished match again with another build. If every move is the same, the result holds for that build too |
+| `lab.py match ... --per-ms 100` | A miniature: the clock of a longer game with a tenth of the nodes. Only for versions of Bobby, see above |
+| `lab.py close ID "CONCLUSION"` | End a match or a screen early, and say why |
 | `lab.py resume` | Continue the queue |
 | `lab.py report` | Rebuild the tables and charts of the documents and the website |
-| `spsa.py screen`, `effects` | Measure many changes at once, and show what each is worth |
+| `spsa.py screen`, `effects` | Measure many changes at once, and show what each is worth. With `--centre` each side has half of a change, in opposite directions, which measures the slope at today's values |
 | `surface.py run`, `show` | Tune many directions together with a model of all games. See above for why it is no longer used |
 | `spsa.py run`, `show`, `apply` | Tune parameters with SPSA, show them, write them into `src/adaptive.h` |
 | `pgn.py ID` | Write the games of a match with a clock in nodes as PGN |
 | `lineage.py table` | List how upstream's tunes changed each constant |
 | `phases.py ID` | Let an engine judge every position of a match, to see in which part of the game each side gives ground |
-| `worth.py run`, `show` | Measure what more time is worth at each stage of the game |
+| `worth.py run`, `show` | Measure what more time is worth at each stage of the game, or at each score with `--by score` |
+| `odds.py run`, `show` | Give one side more time, or fixed times instead of time management |
+| `thinking.py collect` | Record what the time management knows after every iteration, and what going on would have gained. Needs the engine patch in `research/patches` |
 | `clock.py record`, `replay` | Record how engines use their clock, and replay the games with another time plan, at another time control or with lag |
 | `prior.py` | Average the move ordering tables over many games and measure what they save. Needs the engine patch in `research/patches` |
 | `profile.py ENGINE` | Sample where the engine spends its time (Windows) |
