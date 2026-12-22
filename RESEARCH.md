@@ -34,6 +34,7 @@ This works through [`research/queue.txt`](research/queue.txt) from top to bottom
 | [K3](research/tuning/K3.json) | A time plan with measured lag, twice the time for very short moves, and four search changes | 1+0.01 in nodes real clock | 466 | 1 of 6 gain, 0 lose | measured |
 | [V1](research/experiments/V1-ultrabullet.json) | Bobby 0.1.0 against its upstream version at 1+0.01 | 1+0.01 in nodes | 3,000 | +21.1 ± 6.6 Elo | measured |
 | [V3](research/experiments/V3-sf19.json) | Bobby 0.1.0 against Stockfish 19 at 1+0.01 | 1+0.01 in nodes | 1,000 | +34.5 ± 11.9 Elo | measured |
+| [V5](research/experiments/V5-chess960.json) | Bobby 0.1.0 against its upstream version at Chess960 | 1+0.01 in nodes | 400 | +36.6 ± 15.1 Elo | measured |
 <!-- experiments:end -->
 
 Each row links to its record: the engines with their source revision and checksum, compiler, hardware, limits, openings, settings and the results by pair of games. Where an experiment tested an expectation, the record states it as it was written before the first game.

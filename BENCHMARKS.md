@@ -13,6 +13,7 @@ Bobby is measured against the Stockfish development version it is built on, and 
 | Time control | Threads | Against | Games | Won | Drawn | Lost | Elo, 95% interval | Likelihood of superiority |
 | :-- | --: | :-- | --: | --: | --: | --: | --: | --: |
 | 1+0.01 in nodes | 1 | Stockfish dev | 3,000 | 854 | 1,474 | 672 | **+21.1** ± 6.6 | >99.9% |
+| 1+0.01 in nodes, Chess960 | 1 | Stockfish dev | 400 | 70 | 302 | 28 | **+36.6** ± 15.1 | >99.9% |
 | 1+0.01 in nodes | 1 | Stockfish 19 | 1,000 | 318 | 463 | 219 | **+34.5** ± 11.9 | >99.9% |
 <!-- results:end -->
 
