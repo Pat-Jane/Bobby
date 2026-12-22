@@ -134,7 +134,7 @@ def duel(x: dict, fens: list[str], workers: int) -> dict:
     """Colour-reversed pairs between two engines with a clock counted in nodes, for lab.py."""
     limit = parse_limit({"clock": x["limit"]})
     todo, lock, errors = list(enumerate(fens)), threading.Lock(), []
-    penta, wld, games = [0] * 5, [0] * 3, []
+    penta, wld, games, issues = [0] * 5, [0] * 3, [], {}
 
     def worker() -> None:
         sides = [Engine(x[k]["name"], x["hash"]) for k in ("candidate", "reference")]
@@ -150,8 +150,13 @@ def duel(x: dict, fens: list[str], workers: int) -> dict:
                 played = []
                 for flip in (0, 1):
                     moves: list[str] = []
-                    s = play_game(sides[flip], sides[1 - flip], fen, limit, moves, x.get("both_clocks", False))
+                    late: list[int] = []
+                    s = play_game(sides[flip], sides[1 - flip], fen, limit, moves, x.get("both_clocks", False), late)
                     played.append((1 - s if flip else s, flip, moves))
+                    for side in late:
+                        with lock:
+                            who = issues.setdefault("time", {"candidate": 0, "reference": 0})
+                            who["candidate" if side == flip else "reference"] += 1
                 with lock:
                     penta[round(2 * sum(p[0] for p in played))] += 1
                     for s, flip, moves in played:
@@ -170,13 +175,14 @@ def duel(x: dict, fens: list[str], workers: int) -> dict:
         th.join()
     if errors:
         raise errors[0]
-    return {"penta": penta, "wld": wld, "issues": {}, "games": games}
+    return {"penta": penta, "wld": wld, "issues": issues, "games": games}
 
 
 def play_game(first: Engine, second: Engine, fen: str, limit: int | tuple[int, int], moves: list[str] | None = None,
-              both_clocks: bool = False) -> float:
+              both_clocks: bool = False, late: list[int] | None = None) -> float:
     """Play one game and return the score of `first`, who moves first. `moves` receives the game.
-    With `both_clocks` each engine is told what is left on both clocks.
+    With `both_clocks` each engine is told what is left on both clocks. A side that has used more of
+    a clock in nodes than it had loses, and `late` receives its number, 0 for `first`.
 
     A game ends by the rules of chess, or earlier by Fishtest's adjudication: a loss after three own
     moves at or below -600, a draw after move 34 when eight consecutive moves by each side stay
@@ -188,15 +194,20 @@ def play_game(first: Engine, second: Engine, fen: str, limit: int | tuple[int, i
     moves = [] if moves is None else moves
     bad = [0, 0]
     quiet = 0
-    clock = {True: float(limit[0]), False: float(limit[0])} if both_clocks else {}  # by colour, True is White
+    clock = {True: float(limit[0]), False: float(limit[0])} if isinstance(limit, tuple) else {}  # True is White
     while len(moves) < 400:
         side = len(moves) & 1
         eng = (first, second)[side]
         best, cp = eng.go(f"position fen {fen}" + (" moves " + " ".join(moves) if moves else ""), limit,
-                          (clock[True], clock[False]) if clock else None)
+                          (clock[True], clock[False]) if both_clocks else None)
         if clock:
             used = re.search(r" nodes (\d+)", eng.last)
-            clock[board.white] += limit[1] - (int(used[1]) / NODES_PER_MS if used else 0)
+            clock[board.white] -= int(used[1]) / NODES_PER_MS if used else 0
+            if clock[board.white] < 0:
+                if late is not None:
+                    late.append(side)
+                return float(side)
+            clock[board.white] += limit[1]
         if best == "(none)":  # mated or stalemated
             return 0.5 if cp > -30000 else float(side)
         moves.append(best)

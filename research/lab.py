@@ -537,8 +537,11 @@ def run_experiment(x: dict, max_minutes: float | None = None) -> dict:
     while x["status"] == "running":
         done = sum(x["penta"])
         left = x["max_games"] // 2 - done
-        fixed = x["limit"].startswith("nodes=") or x.get("node_clock")  # the load does not matter
-        conc = x["concurrency"] if fixed else pick_concurrency(x["concurrency"], x["threads"])
+        # The limit counts cores. With one thread and a limit in nodes, the load does not matter. With
+        # more threads it does: the others go on using the clock while the main thread waits for a core.
+        games = max(1, x["concurrency"] // x["threads"])
+        fixed = x["threads"] == 1 and (x["limit"].startswith("nodes=") or x.get("node_clock"))
+        conc = games if fixed else pick_concurrency(games, x["threads"])
         rounds = min(left, max(conc * 2, x["chunk"] // 2))
         rounds -= rounds % conc if rounds > conc else 0
         if x.get("node_clock"):
@@ -708,7 +711,7 @@ def main() -> None:
         m.add_argument("--offset", type=int, default=0, help="first opening to use")
         m.add_argument("--threads", type=int, default=1)
         m.add_argument("--hash", type=int, default=16)
-        m.add_argument("--concurrency", type=int, default=5, help="upper limit; fewer if the PC is busy")
+        m.add_argument("--concurrency", type=int, default=5, help="cores to use at most; fewer if the PC is busy")
         m.add_argument("--chunk", type=int, default=400, help="games between saves")
         m.add_argument("--opt", action="append", default=[], help="NAME=VALUE for the candidate")
         m.add_argument("--opt-ref", action="append", default=[], help="NAME=VALUE for the reference")
