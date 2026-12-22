@@ -1,7 +1,7 @@
 {
   "id": "V5-chess960",
   "kind": "match",
-  "title": "Bobby 0.1.0 against its upstream version at Chess960",
+  "title": "Bobby 0.1.0 against its upstream version in Chess960",
   "status": "done",
   "decision": "completed",
   "hypothesis": "",

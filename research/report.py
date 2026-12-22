@@ -252,6 +252,11 @@ def result_text(x: dict) -> str:
     return x.get("result_text", "")
 
 
+def together(text: str) -> str:
+    """Keeps a value, its error and its unit on one line."""
+    return text.replace(" \u00b1 ", "\u00a0\u00b1\u00a0").replace(" Elo", "\u00a0Elo")
+
+
 def decision_text(x: dict) -> str:
     return (x.get("verdict") or {"accepted": "kept", "rejected": "dropped", "inconclusive": "undecided",
                                  "completed": "measured", None: "running"}.get(x.get("decision"), str(x.get("decision"))))
@@ -269,7 +274,7 @@ def research_html(xs: list[dict]) -> str:
         link = f"https://github.com/__OWNER__/Bobby/blob/main/research/{x['file']}"
         out.append(f'<tr><td class="m"><a href="{link}">{x["id"].split("-")[0]}</a></td>'
                    f'<td><b>{html.escape(x.get("title") or x["id"])}</b></td><td class="m">{condition(x) if x.get("limit") else ""}</td>'
-                   f'<td class="n">{games_text(x)}</td><td class="n">{result_text(x)}</td><td class="n">{decision_text(x)}</td></tr>')
+                   f'<td class="n">{games_text(x)}</td><td class="n">{together(result_text(x))}</td><td class="n">{decision_text(x)}</td></tr>')
     return "\n".join(out + ["</tbody></table></div>"])
 
 

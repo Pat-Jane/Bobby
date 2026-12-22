@@ -34,7 +34,7 @@ This works through [`research/queue.txt`](research/queue.txt) from top to bottom
 | [K3](research/tuning/K3.json) | A time plan with measured lag, twice the time for very short moves, and four search changes | 1+0.01 in nodes | 466 | 1 of 6 gain, 0 lose | measured |
 | [V1](research/experiments/V1-ultrabullet.json) | Bobby 0.1.0 against its upstream version at 1+0.01 | 1+0.01 in nodes | 3,000 | +21.1 ± 6.6 Elo | measured |
 | [V3](research/experiments/V3-sf19.json) | Bobby 0.1.0 against Stockfish 19 at 1+0.01 | 1+0.01 in nodes | 1,000 | +34.5 ± 11.9 Elo | measured |
-| [V5](research/experiments/V5-chess960.json) | Bobby 0.1.0 against its upstream version at Chess960 | 1+0.01 in nodes | 400 | +36.6 ± 15.1 Elo | measured |
+| [V5](research/experiments/V5-chess960.json) | Bobby 0.1.0 against its upstream version in Chess960 | 1+0.01 in nodes | 400 | +36.6 ± 15.1 Elo | measured |
 | [V2](research/experiments/V2-bullet.json) | Bobby 0.1.0 against its upstream version at 2+0.02 | 2+0.02 in nodes | 2,000 | +15.3 ± 7.7 Elo | measured |
 | [SPEED](research/experiments/SPEED-1.json) | Nodes per second of Bobby 0.1.0, its upstream version and Stockfish 19 |  |  | +2.5% ± 5.2 | measured |
 | [D1](research/experiments/D1-sudden-death.json) | Bobby's first time plan without an increment, at 2+0 | 2+0 in nodes | 600 | −1.7 ± 14.5 Elo | measured |
