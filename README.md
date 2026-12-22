@@ -19,7 +19,7 @@
 Bobby is a UCI chess engine derived from [Stockfish](https://github.com/official-stockfish/Stockfish). It keeps Stockfish's search, neural network and speed, and looks for the settings that are right in long games and wrong in short ones. So far that is mostly the clock. In a game of one second per side, Stockfish leaves a quarter of its time unused. Bobby spends it.
 
 <!-- summary:start -->
-Against the Stockfish version it is based on, Bobby scored +21.1 ± 6.6 Elo at 1+0.01, +15.3 ± 7.7 Elo at 2+0.02 and +32.5 ± 15.0 Elo at 1+0.01 with a real clock, in 5,600 games. Against Stockfish 19, Bobby scored +34.5 ± 11.9 Elo at 1+0.01, in 1,000 games.
+Against the Stockfish version it is based on, Bobby scored +21.1 ± 6.6 Elo at 1+0.01 and +15.3 ± 7.7 Elo at 2+0.02, in 5,000 games. Other matches gave +32.5 ± 15.0 Elo with a real clock at 1+0.01, +9.4 ± 11.4 Elo with two threads at 2+0.02 and +36.6 ± 15.1 Elo in Chess960 at 1+0.01, in 2,000 games. Against Stockfish 19, Bobby scored +34.5 ± 11.9 Elo at 1+0.01, in 1,000 games.
 <!-- summary:end -->
 
 This is an experimental release. The gain comes from very short games, and it shrinks as games get longer. In long analyses Bobby is as strong as the Stockfish version it is based on, not stronger.

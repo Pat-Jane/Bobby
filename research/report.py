@@ -107,16 +107,23 @@ def joined(parts: list[str]) -> str:
 
 
 def sentence(rows: list[dict]) -> str:
-    """The results in words, for the top of the documents."""
+    """All results in words, for the top of the documents."""
     out = []
     for name, who in (("sf-dev", "the Stockfish version it is based on"), ("sf19", "Stockfish 19")):
-        told = [x for x in rows if reference(x) == name and x["threads"] == 1 and x["variant"] == "standard"]
-        if told:
-            told.sort(key=lambda x: not x.get("node_clock"))  # matches with a real clock come last
-            timed = {x["limit"] for x in told if x.get("node_clock")}
-            real = lambda x: " with a real clock" if x["limit"] in timed and not x.get("node_clock") else ""
-            out.append(f"Against {who}, Bobby scored " + joined([f"{result_text(x)} at {x['limit']}{real(x)}" for x in told])
-                       + f", in {grouped(sum(stats(x)['games'] for x in told))} games.")
+        told = [x for x in rows if reference(x) == name]
+        plain = lambda x: x.get("node_clock") and x["threads"] == 1 and x["variant"] == "standard"
+        main, other = [x for x in told if plain(x)], [x for x in told if not plain(x)]
+        if main:
+            out.append(f"Against {who}, Bobby scored " + joined([f"{result_text(x)} at {x['limit']}" for x in main])
+                       + f", in {grouped(sum(stats(x)['games'] for x in main))} games.")
+        if other:
+            words = {2: "two", 4: "four", 8: "eight"}
+            what = lambda x: joined([w for w in (
+                "" if x.get("node_clock") else "with a real clock",
+                "" if x["threads"] == 1 else f"with {words.get(x['threads'], x['threads'])} threads",
+                "" if x["variant"] == "standard" else "in Chess960") if w])
+            text = joined([f"{result_text(x)} {what(x)} at {x['limit']}" for x in other])
+            out.append(f"Other matches gave {text}, in {grouped(sum(stats(x)['games'] for x in other))} games.")
     return " ".join(out)
 
 
