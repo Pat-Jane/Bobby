@@ -3,7 +3,7 @@
 You need GNU make, git and a C++17 compiler: GCC 9.3 or newer, or Clang 11 or newer.
 
 ```sh
-git clone https://github.com/__OWNER__/Bobby.git
+git clone https://github.com/Pat-Jane/Bobby.git
 cd Bobby/src
 make -j profile-build
 ./bobby bench

@@ -1,6 +1,6 @@
 # Benchmarks
 
-Bobby is measured against the Stockfish development version it is built on, and against the latest Stockfish release. Every number on this page is generated from the match records in [`research/experiments`](research/experiments) by `python research/lab.py report`. The games themselves are attached to the [release](https://github.com/__OWNER__/Bobby/releases).
+Bobby is measured against the Stockfish development version it is built on, and against the latest Stockfish release. Every number on this page is generated from the match records in [`research/experiments`](research/experiments) by `python research/lab.py report`. The games themselves are attached to the [release](https://github.com/Pat-Jane/Bobby/releases).
 
 ## Results
 

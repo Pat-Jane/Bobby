@@ -7,13 +7,13 @@ Bobby is a chess engine without a board of its own. It runs inside a chess inter
 Windows, in PowerShell:
 
 ```powershell
-irm https://__OWNER_LC__.github.io/Bobby/install.ps1 | iex
+irm https://pat-jane.github.io/Bobby/install.ps1 | iex
 ```
 
 Linux and macOS:
 
 ```sh
-curl -fsSL https://__OWNER_LC__.github.io/Bobby/install.sh | sh
+curl -fsSL https://pat-jane.github.io/Bobby/install.sh | sh
 ```
 
 The script looks at your processor, downloads the matching build from the GitHub release, compares its SHA-256 checksum with the published one, and starts the engine once to see that it runs. It prints the path to give to your chess interface. It needs no administrator rights and changes nothing outside its own folder:
@@ -27,7 +27,7 @@ To remove Bobby, delete that folder and the link.
 
 ## By hand
 
-Download an archive from the [releases page](https://github.com/__OWNER__/Bobby/releases), unpack it anywhere, and add the executable to your chess interface as a UCI engine.
+Download an archive from the [releases page](https://github.com/Pat-Jane/Bobby/releases), unpack it anywhere, and add the executable to your chess interface as a UCI engine.
 
 | Archive | Needs |
 | :-- | :-- |

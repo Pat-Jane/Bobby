@@ -31,7 +31,7 @@
   all(".rise").forEach(function (el) { watch.observe(el); });
 
   /* Install command and download, matched to the visitor's system */
-  var SITE = "__OWNER_LC__.github.io/Bobby", FILES = "https://github.com/__OWNER__/Bobby/releases/download/v";
+  var SITE = "pat-jane.github.io/Bobby", FILES = "https://github.com/Pat-Jane/Bobby/releases/download/v";
   var version = $("[data-version]").textContent.trim();
   var OS = {
     windows: { name: "Windows", cmd: "irm https://" + SITE + "/install.ps1 | iex", hint: "Paste this in PowerShell. It picks the build for your processor.", file: "windows-x86-64-avx2.zip" },

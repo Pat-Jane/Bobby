@@ -1,18 +1,18 @@
 <p align="center">
-  <a href="https://__OWNER_LC__.github.io/Bobby/"><img src="docs/assets/banner.gif" alt="Bobby. A deeper move. An open-source chess engine built on Stockfish." width="100%"></a>
+  <a href="https://pat-jane.github.io/Bobby/"><img src="docs/assets/banner.gif" alt="Bobby. A deeper move. An open-source chess engine built on Stockfish." width="100%"></a>
 </p>
 
 <p align="center">
-  <a href="https://__OWNER_LC__.github.io/Bobby/">Website</a> &nbsp;·&nbsp;
-  <a href="https://github.com/__OWNER__/Bobby/releases">Download</a> &nbsp;·&nbsp;
+  <a href="https://pat-jane.github.io/Bobby/">Website</a> &nbsp;·&nbsp;
+  <a href="https://github.com/Pat-Jane/Bobby/releases">Download</a> &nbsp;·&nbsp;
   <a href="BENCHMARKS.md">Benchmarks</a> &nbsp;·&nbsp;
   <a href="RESEARCH.md">Research</a> &nbsp;·&nbsp;
   <a href="docs/BUILDING.md">Building</a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/__OWNER__/Bobby/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/__OWNER__/Bobby/ci.yml?branch=main&style=flat-square&label=build&labelColor=080807&color=5b5a56" alt="Build status"></a>
-  <a href="https://github.com/__OWNER__/Bobby/releases"><img src="https://img.shields.io/github/v/release/__OWNER__/Bobby?include_prereleases&style=flat-square&label=release&labelColor=080807&color=5b5a56" alt="Latest release"></a>
+  <a href="https://github.com/Pat-Jane/Bobby/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/Pat-Jane/Bobby/ci.yml?branch=main&style=flat-square&label=build&labelColor=080807&color=5b5a56" alt="Build status"></a>
+  <a href="https://github.com/Pat-Jane/Bobby/releases"><img src="https://img.shields.io/github/v/release/Pat-Jane/Bobby?include_prereleases&style=flat-square&label=release&labelColor=080807&color=5b5a56" alt="Latest release"></a>
   <a href="Copying.txt"><img src="https://img.shields.io/badge/license-GPLv3-5b5a56?style=flat-square&labelColor=080807" alt="Licence: GPLv3"></a>
 </p>
 
@@ -29,16 +29,16 @@ This is an experimental release. The gain comes from very short games, and it sh
 Windows, in PowerShell:
 
 ```powershell
-irm https://__OWNER_LC__.github.io/Bobby/install.ps1 | iex
+irm https://pat-jane.github.io/Bobby/install.ps1 | iex
 ```
 
 Linux and macOS:
 
 ```sh
-curl -fsSL https://__OWNER_LC__.github.io/Bobby/install.sh | sh
+curl -fsSL https://pat-jane.github.io/Bobby/install.sh | sh
 ```
 
-The script picks the build for your processor, verifies its checksum and prints the path to add to your chess interface. Archives for nine kinds of processor are on the [releases page](https://github.com/__OWNER__/Bobby/releases), and [docs/INSTALLING.md](docs/INSTALLING.md) says which one is yours. Bobby has no board of its own. Use it in any interface that speaks UCI.
+The script picks the build for your processor, verifies its checksum and prints the path to add to your chess interface. Archives for nine kinds of processor are on the [releases page](https://github.com/Pat-Jane/Bobby/releases), and [docs/INSTALLING.md](docs/INSTALLING.md) says which one is yours. Bobby has no board of its own. Use it in any interface that speaks UCI.
 
 ## What is different
 

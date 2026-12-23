@@ -1,16 +1,16 @@
 #!/bin/sh
 # Installs the Bobby chess engine for the current user.
 #
-#   curl -fsSL https://__OWNER_LC__.github.io/Bobby/install.sh | sh
+#   curl -fsSL https://pat-jane.github.io/Bobby/install.sh | sh
 #
 # Picks the build for this processor, checks its SHA-256 against the published list, and runs the
 # engine once. Needs no root. Files go to ~/.local/share/bobby, with a link in ~/.local/bin.
-# Source: https://github.com/__OWNER__/Bobby/blob/main/site/install.sh
+# Source: https://github.com/Pat-Jane/Bobby/blob/main/site/install.sh
 set -eu
 
 main() {
     version=0.1.0
-    base=${BOBBY_BASE_URL:-https://github.com/__OWNER__/Bobby/releases/download/v$version}
+    base=${BOBBY_BASE_URL:-https://github.com/Pat-Jane/Bobby/releases/download/v$version}
     dir=${BOBBY_HOME:-$HOME/.local/share/bobby}
     bin=${BOBBY_BIN:-$HOME/.local/bin}
 

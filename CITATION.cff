@@ -5,8 +5,8 @@ type: software
 authors:
   - name: The Bobby developers (see AUTHORS file)
   - name: The Stockfish developers (see AUTHORS file)
-repository-code: 'https://github.com/__OWNER__/Bobby'
-url: 'https://__OWNER_LC__.github.io/Bobby/'
+repository-code: 'https://github.com/Pat-Jane/Bobby'
+url: 'https://pat-jane.github.io/Bobby/'
 abstract: A chess engine built on Stockfish that adapts its search to the size of the search.
 keywords:
   - chess

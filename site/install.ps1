@@ -1,16 +1,16 @@
 # Installs the Bobby chess engine for the current user.
 #
-#   irm https://__OWNER_LC__.github.io/Bobby/install.ps1 | iex
+#   irm https://pat-jane.github.io/Bobby/install.ps1 | iex
 #
 # Picks the build for this processor, checks its SHA-256 against the published list, and runs the
 # engine once. Needs no administrator rights. Everything goes to %LOCALAPPDATA%\Programs\Bobby.
-# Source: https://github.com/__OWNER__/Bobby/blob/main/site/install.ps1
+# Source: https://github.com/Pat-Jane/Bobby/blob/main/site/install.ps1
 
 & {
     $ErrorActionPreference = 'Stop'
     $ProgressPreference = 'SilentlyContinue'   # the progress bar slows downloads down a lot
     $version = '0.1.0'
-    $base = if ($env:BOBBY_BASE_URL) { $env:BOBBY_BASE_URL } else { "https://github.com/__OWNER__/Bobby/releases/download/v$version" }
+    $base = if ($env:BOBBY_BASE_URL) { $env:BOBBY_BASE_URL } else { "https://github.com/Pat-Jane/Bobby/releases/download/v$version" }
     $home_ = if ($env:BOBBY_HOME) { $env:BOBBY_HOME } else { Join-Path $env:LOCALAPPDATA 'Programs\Bobby' }
 
     if (-not [Environment]::Is64BitOperatingSystem) { throw 'Bobby needs a 64-bit version of Windows.' }
