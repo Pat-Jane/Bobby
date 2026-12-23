@@ -53,6 +53,11 @@ Thread::Thread(Search::SharedState&                   sharedState,
                OptionalThreadToNumaNodeBinder         binder) :
     idx(n),
     idxInNuma(numaN),
+#ifdef SINGLE_THREADED  // jobs run in the thread that asks for them, see web/
+    totalNuma(totalNumaCount) {
+
+    searching = false;
+#else
     totalNuma(totalNumaCount),
     stdThread(
       create_native_thread(NativeThreadOptions{}.setLargeStack(true), &Thread::idle_loop, this)) {
@@ -62,6 +67,7 @@ Thread::Thread(Search::SharedState&                   sharedState,
         std::cerr << "Failed to create search thread\n";
         std::exit(EXIT_FAILURE);
     }
+#endif
 
     wait_for_search_finished();
 
@@ -84,9 +90,11 @@ Thread::~Thread() {
 
     assert(!searching);
 
+#ifndef SINGLE_THREADED
     exit = true;
     start_searching();
     stdThread.join();
+#endif
 }
 
 // Wakes up the thread that will start the search
@@ -110,6 +118,9 @@ void Thread::wait_for_search_finished() {
 
 // Launching a function in the thread
 void Thread::run_custom_job(std::function<void()> f) {
+#ifdef SINGLE_THREADED
+    f();
+#else
     {
         std::unique_lock<std::mutex> lk(mutex);
         cv.wait(lk, [&] { return !searching; });
@@ -117,6 +128,7 @@ void Thread::run_custom_job(std::function<void()> f) {
         searching = true;
     }
     cv.notify_one();
+#endif
 }
 
 void Thread::ensure_network_replicated() { worker->ensure_network_replicated(); }
