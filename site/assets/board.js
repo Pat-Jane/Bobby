@@ -27,24 +27,27 @@
     b[to] = m[4] ? (p === "P" ? m[4].toUpperCase() : m[4]) : p;
     delete b[from];
   }
-  function xy(sq) { return ["abcdefgh".indexOf(sq[0]) * 100, (8 - sq[1]) * 100]; }
+  function xy(sq, flip) { var x = "abcdefgh".indexOf(sq[0]) * 100, y = (8 - sq[1]) * 100; return flip ? [700 - x, 700 - y] : [x, y]; }
+  function piece(p) {
+    return '<path transform="translate(9 8) scale(.162)" d="' + PIECES[p.toLowerCase()] + '" ' +
+      (p < "a" ? 'fill="#f2f0ea"' : 'fill="#080807" stroke="#f2f0ea" stroke-opacity=".8" stroke-width="13" stroke-linejoin="round"') + "/>";
+  }
 
-  /* o: { lit: a move whose squares light up, arrow: a move to point at, label } */
+  /* o: { lit: a move whose squares light up, arrow: a move to point at, label, flip: seen from Black's side } */
   function svg(b, o) {
     var s = "", lit = o.lit || "";
     for (var r = 0; r < 8; r++) for (var f = 0; f < 8; f++) {
-      var sq = "abcdefgh"[f] + (8 - r), dark = (r + f) & 1, on = lit.slice(0, 2) === sq || lit.slice(2, 4) === sq;
+      var sq = o.flip ? "hgfedcba"[f] + (r + 1) : "abcdefgh"[f] + (8 - r), dark = (r + f) & 1, on = lit.slice(0, 2) === sq || lit.slice(2, 4) === sq;
       s += '<rect x="' + f * 100 + '" y="' + r * 100 + '" width="100" height="100" fill="' + (on ? (dark ? "#55554f" : "#6b6b63") : dark ? "#1b1b19" : "#393935") + '"/>';
-      if (f === 0) s += '<text x="6" y="' + (r * 100 + 20) + '" class="co">' + (8 - r) + "</text>";
-      if (r === 7) s += '<text x="' + (f * 100 + 86) + '" y="793" class="co">' + "abcdefgh"[f] + "</text>";
+      if (f === 0) s += '<text x="6" y="' + (r * 100 + 20) + '" class="co">' + sq[1] + "</text>";
+      if (r === 7) s += '<text x="' + (f * 100 + 86) + '" y="793" class="co">' + sq[0] + "</text>";
     }
     Object.keys(b).forEach(function (sq) {
-      var c = xy(sq), white = b[sq] < "a";
-      s += '<path transform="translate(' + (c[0] + 9) + " " + (c[1] + 8) + ') scale(.162)" d="' + PIECES[b[sq].toLowerCase()] + '" ' +
-        (white ? 'fill="#f2f0ea"' : 'fill="#080807" stroke="#f2f0ea" stroke-opacity=".8" stroke-width="13" stroke-linejoin="round"') + "/>";
+      var c = xy(sq, o.flip);
+      s += '<g transform="translate(' + c[0] + " " + c[1] + ')"><g data-piece="' + sq + '">' + piece(b[sq]) + "</g></g>";
     });
     if (o.arrow) {
-      var a = xy(o.arrow.slice(0, 2)), z = xy(o.arrow.slice(2, 4)), dx = z[0] - a[0], dy = z[1] - a[1], len = Math.hypot(dx, dy), ux = dx / len, uy = dy / len;
+      var a = xy(o.arrow.slice(0, 2), o.flip), z = xy(o.arrow.slice(2, 4), o.flip), dx = z[0] - a[0], dy = z[1] - a[1], len = Math.hypot(dx, dy), ux = dx / len, uy = dy / len;
       var x1 = a[0] + 50 + ux * 40, y1 = a[1] + 50 + uy * 40, x2 = z[0] + 50 - ux * 10, y2 = z[1] + 50 - uy * 10;
       s += '<g stroke="#080807" stroke-width="13" fill="none"><path d="M' + x1 + " " + y1 + "L" + x2 + " " + y2 + '"/></g>';
       s += '<path d="M' + x1 + " " + y1 + "L" + (x2 - ux * 14) + " " + (y2 - uy * 14) + '" stroke="#f2f0ea" stroke-width="6" fill="none"/>';
@@ -53,5 +56,5 @@
     return '<svg viewBox="0 0 800 800" role="img" aria-label="' + o.label + '"><style>.co{font:400 15px "IBM Plex Mono",monospace;fill:rgba(242,240,234,.38)}</style>' + s + "</svg>";
   }
 
-  window.Board = { parse: parse, apply: apply, svg: svg };
+  window.Board = { parse: parse, apply: apply, svg: svg, piece: piece, xy: xy };
 })();

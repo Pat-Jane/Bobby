@@ -31,3 +31,6 @@ tests/bench_tmp.epd
 # Tools, engines, opening books, games and logs of the research lab
 work/
 research/**/*.tmp
+
+# The engine of the page to play on, built when the site is published
+site/play/engine/

@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Play against Bobby</title>
+<meta name="description" content="Play chess against Bobby in your browser. The real engine runs on your own device, at any strength from beginner to full.">
+<meta name="theme-color" content="#080807">
+<meta property="og:title" content="Play against Bobby">
+<meta property="og:description" content="Play chess against Bobby in your browser. The real engine runs on your own device.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://pat-jane.github.io/Bobby/play/">
+<meta property="og:image" content="https://pat-jane.github.io/Bobby/assets/social.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="../assets/favicon.ico" sizes="16x16 24x24 32x32">
+<link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+<link rel="preload" href="../fonts/hanken-grotesk.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../fonts/plex-mono-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../assets/site.css">
+<link rel="stylesheet" href="play.css">
+</head>
+<body>
+<a class="skip" href="#game">Skip to the game</a>
+
+<header class="head set" data-head>
+  <div class="head-in">
+    <a class="brand" href="../" aria-label="Bobby, front page"><img src="../assets/logo.svg" alt="Bobby" width="99" height="25"></a>
+    <nav class="nav" id="nav" aria-label="Sections">
+      <a href="./" class="on" aria-current="page">Play</a><a href="../#engine">Engine</a><a href="../#benchmarks">Benchmarks</a><a href="../#research">Research</a><a href="../#changelog">Changelog</a>
+    </nav>
+    <div class="head-right">
+      <a class="icon-link" href="https://github.com/Pat-Jane/Bobby"><svg width="17" height="17" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg><span>GitHub</span></a>
+      <button class="menu" type="button" data-menu aria-expanded="false" aria-controls="nav">Menu</button>
+      <a class="solid" href="../#download">Download</a>
+    </div>
+  </div>
+</header>
+
+<main class="play" id="game">
+<div class="in">
+  <div class="table">
+    <div class="seats">
+      <p class="who" data-bobby><img src="../assets/mark-small.svg" alt="">Bobby<i></i><span data-level-name></span></p>
+      <div class="field" data-field>
+        <div data-board></div><div class="over" data-over></div>
+        <div class="gate" data-gate>
+          <b>Play against Bobby</b>
+          <p>The real engine, running on your device. The first visit downloads 98 MB, which your browser keeps.</p>
+          <button class="solid" type="button" data-load>Load Bobby</button>
+        </div>
+      </div>
+      <p class="who" data-you>You<i></i><span data-you-colour></span></p>
+    </div>
+    <div class="side">
+      <div class="state"><h1 class="sr">Play against Bobby</h1><strong data-head-line>Your move</strong><span data-text></span><div class="loading" data-loading hidden><p><span data-what></span><span data-part></span></p><div class="meter" role="progressbar" aria-label="Loading Bobby" aria-valuemin="0" aria-valuemax="100"><i></i></div></div></div>
+      <div class="stats"><div>Depth<b data-depth></b></div><div>Nodes<b data-nodes></b></div><div>Per second<b data-nps></b></div><div>Evaluation<br><button type="button" data-eval>Show</button></div></div>
+      <div class="moves" data-moves tabindex="0" aria-label="Moves"></div>
+      <form class="type" data-type><input type="text" aria-label="Type a move" placeholder="Type a move, such as Nf3" autocomplete="off" autocapitalize="off" spellcheck="false"><button type="submit">Play</button></form>
+      <div class="choices">
+        <div>You play<span class="pickone"><button type="button" data-side="w">White</button><button type="button" data-side="b">Black</button></span></div>
+        <label>Strength<span class="drop"><select data-level><option value="1350">Easy, about 1350</option><option value="1700">Club, about 1700</option><option value="2100">Expert, about 2100</option><option value="2500">Master, about 2500</option><option value="2900">Elite, about 2900</option><option value="full">Full strength</option></select><svg width="9" height="6" viewBox="0 0 9 6" fill="none" stroke="currentColor" aria-hidden="true"><path d="M1 1l3.5 3.5L8 1"/></svg></span></label>
+        <label>Thinks for<span class="drop"><select data-time><option value="300">0.3 seconds</option><option value="1000">1 second</option><option value="3000">3 seconds</option><option value="10000">10 seconds</option></select><svg width="9" height="6" viewBox="0 0 9 6" fill="none" stroke="currentColor" aria-hidden="true"><path d="M1 1l3.5 3.5L8 1"/></svg></span></label>
+      </div>
+      <div class="acts"><button type="button" data-back>Take back</button><button type="button" data-flip>Flip</button><button type="button" data-resign>Resign</button><button type="button" data-copy>Copy game</button></div>
+      <div class="acts" style="grid-template-columns:1fr"><button type="button" data-new>New game</button></div>
+    </div>
+  </div>
+  <p class="note">Your moves stay on your device. The ratings are rough, because they were set for longer thinking times. This is Bobby 0.1.0 with one thread, so the <a href="../#download">download</a> is faster. Its <a href="https://github.com/Pat-Jane/Bobby/tree/main/web">source</a> is free under the GNU GPL.</p>
+  <p class="sr" role="status" data-said></p>
+</div>
+</main>
+
+<footer class="foot">
+  <div>
+    <img src="../assets/logo.svg" alt="Bobby" width="83" height="21">
+    <p>Free software under the GNU GPL, version 3. Bobby is derived from Stockfish and is not affiliated with or endorsed by the Stockfish project.</p>
+  </div>
+  <nav aria-label="Footer"><a href="https://github.com/Pat-Jane/Bobby">Source</a><a href="https://github.com/Pat-Jane/Bobby/releases">Releases</a><a href="https://github.com/Pat-Jane/Bobby/blob/main/Copying.txt">License</a><a href="https://stockfishchess.org">Stockfish</a></nav>
+</footer>
+
+<script src="../assets/board.js"></script>
+<script src="rules.js"></script>
+<script src="play.js"></script>
+</body>
+</html>
