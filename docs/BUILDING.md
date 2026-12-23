@@ -38,6 +38,17 @@ Then build as above. The result is `bobby.exe`, with its icon and version detail
 
 MSYS2 hides some AVX-512 features from `ARCH=native`. On a Zen 4 or Ice Lake processor, pass `ARCH=x86-64-avx512icl` yourself.
 
+## Web pages
+
+[`web/build.sh`](../web/build.sh) compiles Bobby to WebAssembly with [Emscripten](https://emscripten.org), as `bobby.js` and `bobby.wasm`. This build has one thread, needs no special headers from the server, and reaches the same bench as the others. The [page to play on](https://pat-jane.github.io/Bobby/play/) uses it. To try that page on your own computer:
+
+```sh
+make -C src net
+web/build.sh site/play/engine
+gzip -9 -n < src/nn-f12a5c2e781c.nnue > site/play/engine/nn-f12a5c2e781c.nnue.gz
+python3 -m http.server --directory site
+```
+
 ## Checking a build
 
 ```sh

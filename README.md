@@ -4,6 +4,7 @@
 
 <p align="center">
   <a href="https://pat-jane.github.io/Bobby/">Website</a> &nbsp;·&nbsp;
+  <a href="https://pat-jane.github.io/Bobby/play/">Play</a> &nbsp;·&nbsp;
   <a href="https://github.com/Pat-Jane/Bobby/releases">Download</a> &nbsp;·&nbsp;
   <a href="BENCHMARKS.md">Benchmarks</a> &nbsp;·&nbsp;
   <a href="RESEARCH.md">Research</a> &nbsp;·&nbsp;
