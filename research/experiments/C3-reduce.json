@@ -7,7 +7,7 @@
   "hypothesis": "Judged by a search three plies deeper, reductions of -1.2 - 1.0 * log odds plies, with more pruning to pay for them, leave 5 to 20% less error by size at the cost of today's rules.",
   "candidate": {
     "name": "bobby-chance2",
-    "commit": "6d2ee9efac",
+    "commit": "f1092f250d",
     "dirty": "9f630d41",
     "source_tree": "",
     "bench": 2586089,
@@ -22,7 +22,7 @@
   },
   "reference": {
     "name": "bobby-chance2",
-    "commit": "6d2ee9efac",
+    "commit": "f1092f250d",
     "dirty": "9f630d41",
     "source_tree": "",
     "bench": 2586089,

@@ -7,7 +7,7 @@
   "hypothesis": "Without an increment, upstream spends 45% of a minute on the first ten moves and plays moves 60 to 70 in 50 ms each. Bobby now gives every move the same share at any length. Replayed games predict 16 to 31% more nodes per move, worth 12 to 23 Elo at this length.",
   "candidate": {
     "name": "bobby-bc",
-    "commit": "e161cd02b2",
+    "commit": "88826b4d2f",
     "dirty": "",
     "source_tree": "f79b9a1183809d91b9e385c88d0c884a27cf5b54",
     "bench": 2586089,

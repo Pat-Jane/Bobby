@@ -7,7 +7,7 @@
   "hypothesis": "A second set of weights on the inputs of the network's last layer, learned from the errors of the static evaluation, tells apart the nodes that beat their bound better than the correction tables alone: 67.6% instead of 66.5% of pairs in the right order, where the tables raise it from 60.0%.",
   "candidate": {
     "name": "bobby-learn",
-    "commit": "6d2ee9efac",
+    "commit": "f1092f250d",
     "dirty": "6e62991a",
     "source_tree": "",
     "bench": 2121373,
@@ -22,7 +22,7 @@
   },
   "reference": {
     "name": "bobby-learn",
-    "commit": "6d2ee9efac",
+    "commit": "f1092f250d",
     "dirty": "6e62991a",
     "source_tree": "",
     "bench": 2121373,

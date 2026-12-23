@@ -7,7 +7,7 @@
   "hypothesis": "The time plan and the null move value gain about 35 Elo at one second per game. The clock replay and the screens suggest that.",
   "candidate": {
     "name": "bobby",
-    "commit": "578edfe832",
+    "commit": "382e11a3bb",
     "dirty": "",
     "source_tree": "9f2a8f6c80e55c3826c26df984f6ac9900f97d7b",
     "bench": 2586089,

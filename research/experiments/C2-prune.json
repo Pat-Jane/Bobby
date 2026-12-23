@@ -7,7 +7,7 @@
   "hypothesis": "As C1, but a node whose moves were pruned returns a bound that allows for them, as Stockfish's futility rule does, and pruned moves do not count as tried.",
   "candidate": {
     "name": "bobby-chance2",
-    "commit": "6d2ee9efac",
+    "commit": "f1092f250d",
     "dirty": "9f630d41",
     "source_tree": "",
     "bench": 2586089,
@@ -22,7 +22,7 @@
   },
   "reference": {
     "name": "bobby-chance2",
-    "commit": "6d2ee9efac",
+    "commit": "f1092f250d",
     "dirty": "9f630d41",
     "source_tree": "",
     "bench": 2586089,

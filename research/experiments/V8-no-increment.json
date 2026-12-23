@@ -7,7 +7,7 @@
   "hypothesis": "",
   "candidate": {
     "name": "bobby-bc",
-    "commit": "cd6b8efc5d",
+    "commit": "73cc78815e",
     "dirty": "",
     "source_tree": "680d373bd901138b20d7905ac4fb3e7aeec01110",
     "bench": 2586089,

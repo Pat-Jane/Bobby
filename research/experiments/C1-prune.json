@@ -7,7 +7,7 @@
   "hypothesis": "In 515,000 sampled nodes every move was searched to full depth. A logistic model of the chance that a late quiet move fails high finds more of the refutations than today's four rules for the same number of nodes: 90.4% against 89.0% at depth 2, 90.8% against 89.7% at depth 4, and little more beyond depth 8.",
   "candidate": {
     "name": "bobby-chance",
-    "commit": "6d2ee9efac",
+    "commit": "f1092f250d",
     "dirty": "927c9114",
     "source_tree": "",
     "bench": 2586089,
@@ -22,7 +22,7 @@
   },
   "reference": {
     "name": "bobby-chance",
-    "commit": "6d2ee9efac",
+    "commit": "f1092f250d",
     "dirty": "927c9114",
     "source_tree": "",
     "bench": 2586089,

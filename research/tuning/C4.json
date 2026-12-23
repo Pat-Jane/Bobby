@@ -4,7 +4,7 @@
   "title": "In which direction should the pruning by chance move?",
   "engine": {
     "name": "bobby-chance2",
-    "commit": "6d2ee9efac",
+    "commit": "f1092f250d",
     "dirty": "9f630d41",
     "source_tree": "",
     "bench": 2586089,
