@@ -64,6 +64,8 @@ def memory(engine: Engine) -> float:
         ctypes.cast(info, ctypes.POINTER(ctypes.c_uint32))[0] = 8 + 9 * size
         ok = ctypes.windll.kernel32.K32GetProcessMemoryInfo(ctypes.c_void_p(int(engine.p._handle)), info, 8 + 9 * size)
         return info[9] / 2**20 if ok else 0.0
+    if sys.platform in ("cygwin", "msys"):
+        return 0.0  # this Python only knows the resident memory, which grows as the network is read
     status = Path(f"/proc/{engine.p.pid}/status")
     return int(re.search(r"VmRSS:\s+(\d+)", status.read_text())[1]) / 1024 if status.exists() else 0.0
 
