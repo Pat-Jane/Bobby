@@ -173,8 +173,11 @@ input[type="range"]::-moz-range-thumb { width: 9px; height: 21px; background: va
 .duel .scrub { gap: 12px; }
 .duel .scrub output { min-width: 58px; }
 .stories { flex: 1; font-size: 14px; line-height: 1.5; color: var(--dim); }
-.stories p + p { margin-top: 12px; }
+.stories div + div { margin-top: 20px; }
 .stories b { display: block; font-weight: 500; color: var(--ink); }
+.check { display: inline-flex; align-items: center; gap: 9px; height: 38px; margin-top: 10px; padding: 0 14px; border: 1px solid var(--line-strong); color: var(--ink); font-size: 13.5px; font-weight: 500; transition: border-color .2s; }
+.check:hover { border-color: var(--ink); }
+.check:not([href]) { visibility: hidden; }
 .source { font-size: 14px; }
 .source a { border-bottom: 1px solid var(--line-strong); transition: border-color .2s; }
 .source a:hover { border-color: var(--ink); }
@@ -301,7 +304,7 @@ td.m { font: 400 12.5px/1.72 var(--mono); }
   .duel .scrub { grid-column: 1 / -1; grid-row: 1; }
   .duel .which { grid-row: 2; border-right: 1px solid var(--line); }
   .stories { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: 48px; }
-  .stories p + p { margin-top: 0; }
+  .stories div + div { margin-top: 0; }
   .source { grid-column: 1 / -1; }
   .cols { grid-template-columns: 1fr 1fr; }
   .cols > div:nth-child(odd) { padding-left: 0; border-left: 0; }

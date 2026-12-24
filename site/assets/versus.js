@@ -163,6 +163,16 @@
     var who = g.result === "=" ? "Drawn " : (g.result === "1" ? "Bobby" : "Stockfish") + " won ";
     return "<b>Bobby had " + (g.white ? "White" : "Black") + ".</b> " + who + ENDS[g.end] + " on move " + moveNumber(g, g.moves.length) + ".";
   }
+  /* Chess.com's analysis board reads a game from the address */
+  function chesscom(g) {
+    var bobby = "Bobby 0.1.0", other = $("span", tab).textContent === "Stockfish 19" ? "Stockfish 19" : "Stockfish dev", black = { "1": "0-1", "0": "1-0" };
+    var tags = { Event: "Bobby vs Stockfish", Site: "https://pat-jane.github.io/Bobby/", White: g.white ? bobby : other, Black: g.white ? other : bobby,
+      Result: g.result === "=" ? "1/2-1/2" : g.white ? black[1 - g.result] : black[g.result] };
+    if (/960/.test(tab.dataset.match)) tags.Variant = "Chess960";
+    tags.SetUp = "1"; tags.FEN = g.fen.split(" ").length < 6 ? g.fen + " 0 1" : g.fen;
+    var pgn = Object.keys(tags).map(function (k) { return "[" + k + ' "' + tags[k] + '"]\n'; }).join("") + "\n" + Rules.line(tags.FEN, g.moves) + " " + tags.Result;
+    return "https://www.chess.com/analysis?pgn=" + encodeURIComponent(pgn).replace(/%20/g, "+");
+  }
   function open(n, run) {
     var last = log.length / 2 - 1, ticket = ++wanted, id = tab.dataset.match;
     pair = (n + last + 1) % (last + 1);
@@ -183,6 +193,8 @@
         $("[data-top]", el).textContent = POINTS[g.result][g.white ? 1 : 0];
         $("[data-low]", el).textContent = POINTS[g.result][g.white ? 0 : 1];
         all("[data-story]", duel)[i].innerHTML = story(g);
+        var link = all("[data-chesscom]", duel)[i];
+        link.href = chesscom(g); link.setAttribute("aria-label", "Check the game where Bobby had " + (g.white ? "White" : "Black") + " on Chess.com, opens in a new tab");
       });
       ply = run && !calm ? 0 : long;
       draw();

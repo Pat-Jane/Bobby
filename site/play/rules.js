@@ -36,10 +36,18 @@
   }
   function inCheck(p, white) { return attacked(p.b, p.b.indexOf(white ? "K" : "k"), !white); }
 
+  /* In Chess960, castling is written as the king taking its own rook */
+  function ownRook(p, from, to) { return p.b[from] === (p.w ? "K" : "k") && p.b[to] === (p.w ? "R" : "r"); }
+
   /* Plays a move given in coordinates, such as e2e4 or e7e8q. Returns a new position */
   function play(p, m) {
     var b = p.b.slice(), from = at(m), to = at(m.slice(2)), pc = b[from], kind = pc.toLowerCase(), take = !!b[to], ep = -1, castle = p.castle;
     b[from] = "";
+    if (ownRook(p, from, to)) {
+      var home = from & 56, rk = b[to]; b[to] = "";
+      b[home + (to > from ? 6 : 2)] = pc; b[home + (to > from ? 5 : 3)] = rk;
+      return { b: b, w: !p.w, castle: castle.replace(p.w ? /[A-Z]/g : /[a-z]/g, ""), ep: -1, half: p.half + 1, full: p.full + (p.w ? 0 : 1) };
+    }
     if (kind === "p") {
       if (to === p.ep) { b[to + (p.w ? -8 : 8)] = ""; take = true; }
       if (Math.abs(to - from) === 16) ep = (from + to) / 2;
@@ -93,7 +101,7 @@
 
   function san(p, m) {
     var from = at(m), to = at(m.slice(2)), kind = p.b[from].toUpperCase(), q = play(p, m), s;
-    if (kind === "K" && Math.abs(to - from) === 2) s = to > from ? "O-O" : "O-O-O";
+    if (kind === "K" && (ownRook(p, from, to) || Math.abs(to - from) === 2)) s = to > from ? "O-O" : "O-O-O";
     else if (kind === "P") s = (m[0] !== m[2] ? m[0] + "x" : "") + m.slice(2, 4) + (m[4] ? "=" + m[4].toUpperCase() : "");
     else {
       var twins = legal(p).filter(function (o) { return o !== m && o.slice(2, 4) === m.slice(2, 4) && p.b[at(o)] === p.b[from]; }), own = "";
@@ -101,6 +109,15 @@
       s = kind + own + (p.b[to] ? "x" : "") + m.slice(2, 4);
     }
     return s + (inCheck(q, q.w) ? (legal(q).length ? "+" : "#") : "");
+  }
+
+  /* A whole game in standard notation with move numbers, from its start and its moves in coordinates */
+  function line(fen, moves) {
+    var p = parse(fen);
+    return moves.map(function (m, i) {
+      var s = (p.w ? p.full + ". " : i ? "" : p.full + "... ") + san(p, m);
+      p = play(p, m); return s;
+    }).join(" ");
   }
 
   /* The same position for the rule of three: en passant counts only if a pawn can really take */
@@ -125,5 +142,5 @@
   /* For the drawing in board.js: { e1: "K", ... } */
   function squares(p) { var o = {}; p.b.forEach(function (pc, i) { if (pc) o[name(i & 7, i >> 3)] = pc; }); return o; }
 
-  root.Rules = { START: START, parse: parse, play: play, legal: legal, san: san, end: end, inCheck: inCheck, squares: squares };
+  root.Rules = { START: START, parse: parse, play: play, legal: legal, san: san, line: line, end: end, inCheck: inCheck, squares: squares };
 })(typeof window === "undefined" ? module.exports : window);

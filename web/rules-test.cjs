@@ -23,4 +23,6 @@ is("file", san("4k3/8/8/8/8/8/8/R3K2R w KQ - 0 1", "e1g1"), "O-O");
 is("twins", san("4k3/8/8/8/8/8/4K3/R6R w - - 0 1", "a1d1"), "Rad1");
 is("promotion", san("7k/P7/8/8/8/8/8/K7 w - - 0 1", "a7a8q"), "a8=Q+");
 is("en passant", san("4k3/8/8/3pP3/8/8/8/4K3 w - d6 0 1", "e5d6"), "exd6");
+is("Chess960 castling", R.line("7k/8/8/8/8/8/8/1R2KR2 w FB - 0 1", ["e1f1", "h8h7", "f1e1"]), "1. O-O Kh7 2. Rfe1");
+is("Chess960 long castling", R.line("4k3/8/8/8/8/8/8/1RK5 w B - 0 7", ["c1b1", "e8e7", "d1d2"]), "7. O-O-O Ke7 8. Rd2");
 if (bad) process.exit(1); console.log("passed");
