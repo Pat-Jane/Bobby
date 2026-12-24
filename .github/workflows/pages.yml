@@ -32,6 +32,11 @@ jobs:
           folder: site/play/engine
       - name: The page asks for the network that the engine expects
         run: test -s "site/play/engine/$(sed -n 's/.*NET = "\([^"]*\)".*/\1/p' site/play/engine.js).gz"
+      - name: Give scripts and styles a new address, so that no browser mixes them with older ones
+        run: |
+          sed -i -E "s/(<script src|<link rel=\"stylesheet\" href)=\"([^\":]+\.(js|css))\"/\1=\"\2?v=${GITHUB_SHA::8}\"/" site/index.html site/play/index.html
+          test "$(grep -c "?v=" site/index.html)" -ge 7
+          test "$(grep -c "?v=" site/play/index.html)" -ge 5
       - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
